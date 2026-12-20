@@ -3790,58 +3790,125 @@
         });
     })();
     </script>
-    <!-- =====================================================================
-     MODO FESTIVO AISLADO (NAVIDAD / AÑO NUEVO)
-     Para apagarlo o cambiar de época, edita SOLO la línea TEMA_FESTIVO.
-     Para quitarlo por completo, borra desde aquí hasta el comentario final.
+  <!-- =====================================================================
+     MODO FESTIVO + PROMOCIONES EN PAPEL DE REGALO (AISLADO)
+     Reemplaza el bloque anterior de MODO FESTIVO AISLADO por este.
 ===================================================================== -->
 <script>
 (function() {
-    // 🎛️ CONTROLES RÁPIDOS (cambia esto cuando quieras)
-    const TEMA_FESTIVO  = 'navidad'; // Opciones: 'navidad' | 'anio_nuevo' | 'off'
-    const MOSTRAR_BARRA = true;      // Franja de saludo arriba del menú
-    const MOSTRAR_LUCES = true;      // Guirnalda fina de luces LED arriba
-    const MOSTRAR_NIEVE = true;      // Copos o destellos suaves en pantalla
+    if (window.__awFestiveGiftV2) return;
+    window.__awFestiveGiftV2 = true;
 
-    if (window.__awTemaFestivo || TEMA_FESTIVO === 'off') return;
-    window.__awTemaFestivo = true;
+    const CFG_KEY = 'aw_festive_gift_cfg_v2';
+    const DEFAULT_CFG = {
+        theme: 'navidad',      // 'navidad' | 'anio_nuevo' | 'off'
+        useFestiveHero: true,  // Cambia la portada a navidad-acuario.jpg en Navidad
+        wrapAll: true,         // Envuelve todas las promos en papel de regalo
+        wrapIds: {},           // Control individual por id de banner: { b1: true/false }
+        showBar: true,
+        showLights: true,
+        showSnow: true
+    };
 
-    const TEMAS = {
+    const THEMES = {
         navidad: {
             barBg: 'linear-gradient(90deg, #450a0a 0%, #064e3b 50%, #450a0a 100%)',
-            barBorder: 'rgba(251, 191, 36, 0.4)',
-            barText: '🎄 ¡Feliz Navidad! Consulta nuestros packs y combos navideños en tienda • Atención por WhatsApp',
+            barBorder: 'rgba(251, 191, 36, 0.45)',
+            barText: '🎄 ¡Feliz Navidad! Toca cada regalo en Novedades para descubrir las promos • Atención por WhatsApp',
             bulbs: ['#ef4444', '#10b981', '#fbbf24', '#38bdf8'],
             particles: ['rgba(255,255,255,0.9)', 'rgba(186,230,253,0.85)'],
             frameGradient: 'linear-gradient(120deg, #ef4444, #fbbf24, #10b981, #38bdf8, #ef4444)',
-            logoIcon: '🎅'
+            logoIcon: '🎅',
+            heroBg: 'navidad-acuario.jpg',
+            paperA: '#991b1b',
+            paperB: '#7f1d1d',
+            paperStripe: 'rgba(251, 191, 36, 0.17)',
+            ribbonGrad: 'linear-gradient(90deg, #b45309 0%, #fbbf24 38%, #fef08a 52%, #d97706 72%, #92400e 100%)',
+            ribbonGradV: 'linear-gradient(180deg, #b45309 0%, #fbbf24 38%, #fef08a 52%, #d97706 72%, #92400e 100%)',
+            bowBg: 'radial-gradient(circle at 30% 30%, #fef08a, #fbbf24 55%, #b45309)',
+            confetti: ['#fbbf24', '#ef4444', '#10b981', '#f8fafc', '#38bdf8']
         },
         anio_nuevo: {
             barBg: 'linear-gradient(90deg, #090d16 0%, #1e1b4b 50%, #090d16 100%)',
             barBorder: 'rgba(251, 191, 36, 0.45)',
-            barText: '✨ ¡Feliz Año Nuevo 2027! Empieza el año armando tu nuevo acuario • Promos en tienda',
+            barText: '✨ ¡Feliz Año Nuevo 2027! Empieza el año armando tu nuevo acuario • Abre tus sorpresas',
             bulbs: ['#fbbf24', '#fef08a', '#38bdf8', '#f8fafc'],
             particles: ['rgba(251,191,36,0.9)', 'rgba(254,240,138,0.85)', 'rgba(56,189,248,0.8)'],
             frameGradient: 'linear-gradient(120deg, #fbbf24, #fef08a, #0ea5e9, #38bdf8, #fbbf24)',
-            logoIcon: '✨'
+            logoIcon: '✨',
+            heroBg: '',
+            paperA: '#1e1b4b',
+            paperB: '#0f172a',
+            paperStripe: 'rgba(251, 191, 36, 0.2)',
+            ribbonGrad: 'linear-gradient(90deg, #b45309 0%, #fbbf24 40%, #fef08a 52%, #d97706 74%, #92400e 100%)',
+            ribbonGradV: 'linear-gradient(180deg, #b45309 0%, #fbbf24 40%, #fef08a 52%, #d97706 74%, #92400e 100%)',
+            bowBg: 'radial-gradient(circle at 30% 30%, #fef08a, #fbbf24 55%, #b45309)',
+            confetti: ['#fbbf24', '#fef08a', '#38bdf8', '#f8fafc', '#818cf8']
+        },
+        off: {
+            paperA: '#065f46',
+            paperB: '#064e3b',
+            paperStripe: 'rgba(56, 189, 248, 0.16)',
+            ribbonGrad: 'linear-gradient(90deg, #0284c7 0%, #38bdf8 40%, #bae6fd 52%, #0ea5e9 74%, #0369a1 100%)',
+            ribbonGradV: 'linear-gradient(180deg, #0284c7 0%, #38bdf8 40%, #bae6fd 52%, #0ea5e9 74%, #0369a1 100%)',
+            bowBg: 'radial-gradient(circle at 30% 30%, #e0f2fe, #38bdf8 55%, #0284c7)',
+            confetti: ['#38bdf8', '#10b981', '#fbbf24', '#f8fafc']
         }
     };
 
-    const theme = TEMAS[TEMA_FESTIVO];
-    if (!theme) return;
+    const openedGifts = new Set();
+    let cfg = loadCfg();
 
-    function initFestive() {
-        // 1. Estilos aislados
+    function loadCfg() {
+        try {
+            const raw = localStorage.getItem(CFG_KEY);
+            if (!raw) return { ...DEFAULT_CFG, wrapIds: {} };
+            const p = JSON.parse(raw);
+            return {
+                ...DEFAULT_CFG,
+                ...(p || {}),
+                wrapIds: (p && p.wrapIds && typeof p.wrapIds === 'object') ? p.wrapIds : {}
+            };
+        } catch (e) {
+            return { ...DEFAULT_CFG, wrapIds: {} };
+        }
+    }
+
+    function saveCfg() {
+        try {
+            localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+        } catch (e) {}
+    }
+
+    function getThemeObj() {
+        return THEMES[cfg.theme] || THEMES.off;
+    }
+
+    function shouldWrapBanner(banner) {
+        if (!banner) return false;
+        if (typeof cfg.wrapIds[banner.id] === 'boolean') {
+            return cfg.wrapIds[banner.id];
+        }
+        return !!cfg.wrapAll;
+    }
+
+    function injectBaseStyles() {
+        const prev = document.getElementById('aw-festive-styles');
+        if (prev) prev.remove();
+
+        const t = getThemeObj();
+        const isFestive = cfg.theme !== 'off';
         const style = document.createElement('style');
         style.id = 'aw-festive-styles';
         style.textContent = `
+            ${isFestive ? `
             #aw-festive-bar {
-                background: ${theme.barBg};
-                border-bottom: 1px solid ${theme.barBorder};
+                background: ${t.barBg};
+                border-bottom: 1px solid ${t.barBorder};
                 color: #fef3c7;
                 font-size: 12px;
                 font-weight: 700;
-                padding: 7px 36px 7px 14px;
+                padding: 12px 36px 8px 14px;
                 text-align: center;
                 position: relative;
                 z-index: 55;
@@ -3851,7 +3918,7 @@
                 right: 10px;
                 top: 50%;
                 transform: translateY(-50%);
-                color: rgba(254, 243, 199, 0.8);
+                color: rgba(254, 243, 199, 0.85);
                 font-weight: 800;
                 font-size: 13px;
                 cursor: pointer;
@@ -3905,39 +3972,297 @@
                 50%  { transform: translateY(50vh) translateX(16px); }
                 100% { transform: translateY(105vh) translateX(-10px); }
             }
-            /* Cambia sutilmente el borde brillante de lotes exclusivos */
             .exclusive-aqua-frame {
-                background: ${theme.frameGradient} !important;
+                background: ${t.frameGradient} !important;
                 background-size: 300% 300% !important;
             }
+            ` : ''}
+
+            /* ===== PAPEL DE REGALO INTERACTIVO ===== */
+            .aw-gift-host {
+                position: relative !important;
+            }
+            .aw-gift-wrap {
+                position: absolute;
+                inset: 0;
+                z-index: 25;
+                border-radius: inherit;
+                overflow: hidden;
+                cursor: pointer;
+                user-select: none;
+                -webkit-tap-highlight-color: transparent;
+                outline: none;
+            }
+            .aw-gift-wrap:focus-visible {
+                box-shadow: 0 0 0 3px #fbbf24;
+            }
+            .aw-gift-half {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                background-color: ${t.paperA};
+                background-image:
+                    repeating-linear-gradient(
+                        -45deg,
+                        ${t.paperStripe} 0px,
+                        ${t.paperStripe} 10px,
+                        transparent 10px,
+                        transparent 26px
+                    ),
+                    repeating-linear-gradient(
+                        45deg,
+                        rgba(255,255,255,0.05) 0px,
+                        rgba(255,255,255,0.05) 2px,
+                        transparent 2px,
+                        transparent 18px
+                    ),
+                    linear-gradient(135deg, ${t.paperA} 0%, ${t.paperB} 100%);
+                transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+                will-change: transform, opacity;
+            }
+            .aw-gift-half-l {
+                left: 0;
+                width: 54%;
+                z-index: 2;
+                clip-path: polygon(0 0, 95% 0, 90% 10%, 98% 22%, 89% 34%, 97% 46%, 88% 58%, 97% 70%, 90% 82%, 98% 92%, 91% 100%, 0 100%);
+                box-shadow: inset -10px 0 22px rgba(0, 0, 0, 0.28);
+            }
+            .aw-gift-half-r {
+                right: 0;
+                width: 56%;
+                z-index: 1;
+                clip-path: polygon(4% 0, 100% 0, 100% 100%, 0% 100%, 3% 88%, 0% 74%, 4% 60%, 0% 44%, 3% 30%, 0% 14%);
+                box-shadow: inset 10px 0 22px rgba(0, 0, 0, 0.28);
+            }
+            .aw-ribbon-h {
+                position: absolute;
+                left: 0;
+                right: 0;
+                top: 50%;
+                height: 26px;
+                transform: translateY(-50%);
+                background: ${t.ribbonGradV};
+                box-shadow: 0 3px 10px rgba(0,0,0,0.38);
+            }
+            .aw-ribbon-v {
+                position: absolute;
+                top: 0;
+                bottom: 0;
+                width: 28px;
+                background: ${t.ribbonGrad};
+                box-shadow: 0 0 12px rgba(0,0,0,0.38);
+            }
+            .aw-gift-half-l .aw-ribbon-v {
+                left: 92.59%;
+                transform: translateX(-50%);
+            }
+            .aw-gift-half-r .aw-ribbon-v {
+                left: 10.71%;
+                transform: translateX(-50%);
+            }
+            .aw-gift-center {
+                position: absolute;
+                inset: 0;
+                z-index: 4;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 10px;
+                padding: 16px;
+                pointer-events: none;
+                transition: transform 0.36s ease, opacity 0.32s ease;
+            }
+            .aw-gift-badge {
+                padding: 4px 12px;
+                border-radius: 999px;
+                background: rgba(4, 7, 13, 0.85);
+                border: 1px solid rgba(251, 191, 36, 0.65);
+                color: #fef3c7;
+                font-size: 11px;
+                font-weight: 800;
+                letter-spacing: 0.03em;
+                max-width: 90%;
+                text-align: center;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .aw-gift-bow {
+                position: relative;
+                width: 96px;
+                height: 60px;
+                filter: drop-shadow(0 8px 14px rgba(0,0,0,0.55));
+                animation: awBowPulse 2.4s ease-in-out infinite;
+            }
+            .aw-bow-loop {
+                position: absolute;
+                top: 4px;
+                width: 44px;
+                height: 36px;
+                background: ${t.bowBg};
+                border: 2px solid rgba(254, 240, 138, 0.65);
+            }
+            .aw-bow-loop-l {
+                left: 4px;
+                border-radius: 65% 35% 55% 45% / 60% 45% 55% 40%;
+                transform: rotate(-16deg);
+            }
+            .aw-bow-loop-r {
+                right: 4px;
+                border-radius: 35% 65% 45% 55% / 45% 60% 40% 55%;
+                transform: rotate(16deg);
+            }
+            .aw-bow-tail {
+                position: absolute;
+                bottom: 0;
+                width: 18px;
+                height: 28px;
+                background: ${t.ribbonGrad};
+                clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+            }
+            .aw-bow-tail-l { left: 26px; transform: rotate(22deg); }
+            .aw-bow-tail-r { right: 26px; transform: rotate(-22deg); }
+            .aw-bow-knot {
+                position: absolute;
+                left: 50%;
+                top: 22px;
+                width: 24px;
+                height: 24px;
+                border-radius: 999px;
+                transform: translate(-50%, -50%);
+                background: ${t.bowBg};
+                border: 2px solid rgba(254, 240, 138, 0.85);
+                box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+                z-index: 2;
+            }
+            .aw-gift-cta {
+                padding: 8px 16px;
+                border-radius: 999px;
+                background: rgba(4, 7, 13, 0.9);
+                border: 1px solid rgba(251, 191, 36, 0.8);
+                color: #fef08a;
+                font-size: 12px;
+                font-weight: 800;
+                box-shadow: 0 6px 18px rgba(0,0,0,0.5);
+                transition: transform 0.2s ease, background 0.2s ease;
+            }
+            .aw-gift-wrap:hover .aw-gift-cta {
+                transform: scale(1.06);
+                background: rgba(14, 165, 233, 0.25);
+            }
+            .aw-gift-wrap.is-opening {
+                pointer-events: none;
+            }
+            .aw-gift-wrap.is-opening .aw-gift-half-l {
+                transform: translate(-112%, -6%) rotate(-8deg);
+                opacity: 0;
+            }
+            .aw-gift-wrap.is-opening .aw-gift-half-r {
+                transform: translate(112%, 6%) rotate(8deg);
+                opacity: 0;
+            }
+            .aw-gift-wrap.is-opening .aw-gift-center {
+                transform: scale(1.32);
+                opacity: 0;
+            }
+            @keyframes awBowPulse {
+                0%, 100% { transform: scale(1) rotate(0deg); }
+                50%      { transform: scale(1.06) rotate(-1.5deg); }
+            }
+            .aw-confetti-layer {
+                position: absolute;
+                inset: 0;
+                pointer-events: none;
+                z-index: 30;
+                overflow: visible;
+            }
+            .aw-confetti-piece {
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                border-radius: 2px;
+                animation: awConfettiFly 0.85s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            }
+            @keyframes awConfettiFly {
+                0%   { transform: translate(-50%, -50%) scale(1) rotate(0deg); opacity: 1; }
+                100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.8) rotate(var(--rot)); opacity: 0; }
+            }
             @media (prefers-reduced-motion: reduce) {
-                .aw-bulb, .aw-particle { animation: none !important; }
+                .aw-bulb, .aw-particle, .aw-gift-bow { animation: none !important; }
                 #aw-snow-layer { display: none !important; }
             }
         `;
         document.head.appendChild(style);
+    }
 
-        // 2. Barra de saludo justo encima del menú (se va al hacer scroll)
-        if (MOSTRAR_BARRA) {
+    function applyHeroBg() {
+        const img = document.getElementById('hero-bg-image');
+        if (!img) return;
+        const t = getThemeObj();
+        const fallbackSrc = (typeof appData !== 'undefined' && appData.settings && appData.settings.heroBgUrl)
+            ? appData.settings.heroBgUrl
+            : 'image_ec7e41.jpg';
+        const targetSrc = (cfg.theme === 'navidad' && cfg.useFestiveHero && t.heroBg)
+            ? t.heroBg
+            : fallbackSrc;
+
+        img.onerror = function() {
+            if (this.dataset.awTriedFallback === '1') {
+                this.onerror = null;
+                this.src = '[https://placehold.co/1600x900/04070d/0ea5e9?text=AQUARIUM+WORLD+Especialistas+en+Acuariofilia](https://placehold.co/1600x900/04070d/0ea5e9?text=AQUARIUM+WORLD+Especialistas+en+Acuariofilia)';
+                return;
+            }
+            this.dataset.awTriedFallback = '1';
+            this.src = fallbackSrc;
+        };
+        img.dataset.awTriedFallback = (targetSrc === fallbackSrc) ? '1' : '0';
+        if (img.getAttribute('src') !== targetSrc) {
+            img.src = targetSrc;
+        }
+    }
+
+    function clearFestiveDom() {
+        ['aw-festive-bar', 'aw-lights-strip', 'aw-snow-layer', 'aw-logo-festive-icon'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.remove();
+        });
+    }
+
+    function applyFestiveVisuals() {
+        injectBaseStyles();
+        clearFestiveDom();
+        applyHeroBg();
+
+        if (cfg.theme === 'off') return;
+        const t = getThemeObj();
+
+        if (cfg.showBar) {
             const header = document.querySelector('header');
             if (header && header.parentNode) {
                 const bar = document.createElement('div');
                 bar.id = 'aw-festive-bar';
-                bar.innerHTML = `<span>${theme.barText}</span><button type="button" aria-label="Cerrar aviso">✕</button>`;
-                bar.querySelector('button').onclick = () => bar.remove();
+                const span = document.createElement('span');
+                span.textContent = t.barText;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.setAttribute('aria-label', 'Cerrar aviso');
+                btn.textContent = '✕';
+                btn.onclick = () => bar.remove();
+                bar.appendChild(span);
+                bar.appendChild(btn);
                 header.parentNode.insertBefore(bar, header);
             }
         }
 
-        // 3. Guirnalda fina de luces LED arriba
-        if (MOSTRAR_LUCES) {
+        if (cfg.showLights) {
             const lights = document.createElement('div');
             lights.id = 'aw-lights-strip';
             const bulbCount = window.innerWidth < 640 ? 14 : 26;
             for (let i = 0; i < bulbCount; i++) {
                 const bulb = document.createElement('span');
                 bulb.className = 'aw-bulb';
-                const c = theme.bulbs[i % theme.bulbs.length];
+                const c = t.bulbs[i % t.bulbs.length];
                 bulb.style.background = c;
                 bulb.style.color = c;
                 bulb.style.animationDelay = ((i % 4) * 0.45).toFixed(2) + 's';
@@ -3946,11 +4271,10 @@
             document.body.appendChild(lights);
         }
 
-        // 4. Nieve / destellos ligeros
-        if (MOSTRAR_NIEVE) {
+        if (cfg.showSnow) {
             const layer = document.createElement('div');
             layer.id = 'aw-snow-layer';
-            const count = window.innerWidth < 640 ? 14 : 26;
+            const count = window.innerWidth < 640 ? 14 : 24;
             for (let i = 0; i < count; i++) {
                 const dot = document.createElement('span');
                 dot.className = 'aw-particle';
@@ -3958,7 +4282,7 @@
                 dot.style.width = size + 'px';
                 dot.style.height = size + 'px';
                 dot.style.left = (Math.random() * 100).toFixed(1) + '%';
-                dot.style.background = theme.particles[i % theme.particles.length];
+                dot.style.background = t.particles[i % t.particles.length];
                 dot.style.opacity = (0.28 + Math.random() * 0.5).toFixed(2);
                 dot.style.animationDuration = (7 + Math.random() * 9).toFixed(1) + 's';
                 dot.style.animationDelay = (-Math.random() * 14).toFixed(1) + 's';
@@ -3967,25 +4291,354 @@
             document.body.appendChild(layer);
         }
 
-        // 5. Detallito festivo sobre el logo (no se borra al cambiar el logo en el panel)
         const logoLink = document.querySelector('a[href="#inicio"]');
-        if (logoLink && theme.logoIcon) {
+        if (logoLink && t.logoIcon) {
             logoLink.style.position = 'relative';
             const icon = document.createElement('span');
-            icon.textContent = theme.logoIcon;
+            icon.id = 'aw-logo-festive-icon';
+            icon.textContent = t.logoIcon;
             icon.setAttribute('aria-hidden', 'true');
             icon.style.cssText = 'position:absolute;top:-5px;left:34px;font-size:15px;transform:rotate(18deg);pointer-events:none;z-index:2;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.65));';
             logoLink.appendChild(icon);
         }
     }
 
+    function spawnConfetti(hostArticle) {
+        const t = getThemeObj();
+        const colors = t.confetti || ['#fbbf24', '#ef4444', '#10b981', '#38bdf8'];
+        const layer = document.createElement('div');
+        layer.className = 'aw-confetti-layer';
+
+        for (let i = 0; i < 22; i++) {
+            const piece = document.createElement('span');
+            piece.className = 'aw-confetti-piece';
+            const angle = (Math.PI * 2 * i) / 22 + (Math.random() - 0.5) * 0.35;
+            const dist = 70 + Math.random() * 135;
+            piece.style.setProperty('--dx', Math.round(Math.cos(angle) * dist) + 'px');
+            piece.style.setProperty('--dy', Math.round(Math.sin(angle) * dist - 15) + 'px');
+            piece.style.setProperty('--rot', Math.round((Math.random() - 0.5) * 540) + 'deg');
+            piece.style.width = (5 + Math.random() * 6).toFixed(0) + 'px';
+            piece.style.height = (8 + Math.random() * 8).toFixed(0) + 'px';
+            piece.style.background = colors[i % colors.length];
+            layer.appendChild(piece);
+        }
+
+        hostArticle.appendChild(layer);
+        setTimeout(() => layer.remove(), 950);
+    }
+
+    function applyGiftWraps() {
+        const grid = document.getElementById('banners-grid');
+        if (!grid || typeof appData === 'undefined' || !Array.isArray(appData.banners)) return;
+
+        const articles = Array.from(grid.querySelectorAll(':scope > article'));
+        articles.forEach((article, idx) => {
+            const existingWrap = article.querySelector('.aw-gift-wrap');
+            if (existingWrap) existingWrap.remove();
+            article.classList.remove('aw-gift-host');
+
+            const banner = appData.banners[idx];
+            if (!banner || !shouldWrapBanner(banner) || openedGifts.has(banner.id)) return;
+
+            article.classList.add('aw-gift-host');
+
+            const wrap = document.createElement('div');
+            wrap.className = 'aw-gift-wrap';
+            wrap.setAttribute('role', 'button');
+            wrap.setAttribute('tabindex', '0');
+            wrap.setAttribute('aria-label', 'Abrir promoción envuelta en regalo');
+
+            const halfL = document.createElement('div');
+            halfL.className = 'aw-gift-half aw-gift-half-l';
+            halfL.innerHTML = '<div class="aw-ribbon-h"></div><div class="aw-ribbon-v"></div>';
+
+            const halfR = document.createElement('div');
+            halfR.className = 'aw-gift-half aw-gift-half-r';
+            halfR.innerHTML = '<div class="aw-ribbon-h"></div><div class="aw-ribbon-v"></div>';
+
+            const center = document.createElement('div');
+            center.className = 'aw-gift-center';
+
+            const badge = document.createElement('div');
+            badge.className = 'aw-gift-badge';
+            badge.textContent = banner.badge || '🎁 PROMO SORPRESA';
+
+            const bow = document.createElement('div');
+            bow.className = 'aw-gift-bow';
+            bow.innerHTML =
+                '<span class="aw-bow-tail aw-bow-tail-l"></span>' +
+                '<span class="aw-bow-tail aw-bow-tail-r"></span>' +
+                '<span class="aw-bow-loop aw-bow-loop-l"></span>' +
+                '<span class="aw-bow-loop aw-bow-loop-r"></span>' +
+                '<span class="aw-bow-knot"></span>';
+
+            const cta = document.createElement('div');
+            cta.className = 'aw-gift-cta';
+            cta.textContent = '🎁 Toca para abrir tu sorpresa';
+
+            center.appendChild(badge);
+            center.appendChild(bow);
+            center.appendChild(cta);
+            wrap.appendChild(halfL);
+            wrap.appendChild(halfR);
+            wrap.appendChild(center);
+
+            const openGift = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                if (wrap.classList.contains('is-opening')) return;
+                openedGifts.add(banner.id);
+                wrap.classList.add('is-opening');
+                spawnConfetti(article);
+                setTimeout(() => {
+                    wrap.remove();
+                    article.classList.remove('aw-gift-host');
+                }, 700);
+            };
+
+            wrap.addEventListener('click', openGift);
+            wrap.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') openGift(e);
+            });
+
+            article.appendChild(wrap);
+        });
+    }
+
+    function injectAdminControls() {
+        const tab = document.getElementById('admin-tab-banners');
+        if (!tab) return;
+
+        // 1. Panel maestro en la parte superior de Novedades
+        if (!document.getElementById('aw-festive-admin-box')) {
+            const box = document.createElement('div');
+            box.id = 'aw-festive-admin-box';
+            box.className = 'bg-gradient-to-br from-[#2a0a10] via-abyssCard to-[#06221c] border-2 border-amber-400/45 rounded-3xl p-5 sm:p-6 space-y-4';
+            box.innerHTML = `
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-lg font-black text-amber-200">🎁 Modo Regalo y Tema Festivo</h3>
+                        <p class="text-xs text-slate-300 mt-0.5">Elige cuándo envolver las promociones en papel de regalo con moño y cuándo activar la decoración.</p>
+                    </div>
+                    <button type="button" id="aw-rewrap-btn" class="px-3.5 py-2 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/50 text-amber-200 text-xs font-bold shrink-0">
+                        🔄 Volver a envolver regalos
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
+                    <div class="p-3 rounded-2xl bg-abyss border border-abyssBorder flex items-center justify-between gap-2">
+                        <span class="font-bold text-slate-200">Tema de temporada</span>
+                        <select id="aw-cfg-theme" class="px-2.5 py-1.5 rounded-lg bg-abyssCard border border-abyssBorder text-white font-bold text-xs">
+                            <option value="navidad">🎄 Navidad</option>
+                            <option value="anio_nuevo">✨ Año Nuevo</option>
+                            <option value="off">Apagado (Normal)</option>
+                        </select>
+                    </div>
+                    <label class="p-3 rounded-2xl bg-abyss border border-amber-400/40 flex items-center justify-between gap-3 cursor-pointer">
+                        <span class="font-bold text-amber-200">🎁 Envolver TODAS las promos</span>
+                        <input type="checkbox" id="aw-cfg-wrap-all" class="w-4 h-4 accent-[#fbbf24] shrink-0">
+                    </label>
+                    <label class="p-3 rounded-2xl bg-abyss border border-abyssBorder flex items-center justify-between gap-3 cursor-pointer">
+                        <span class="font-bold text-slate-200">🖼️ Portada navidad-acuario.jpg</span>
+                        <input type="checkbox" id="aw-cfg-festive-hero" class="w-4 h-4 accent-[#10b981] shrink-0">
+                    </label>
+                </div>
+            `;
+            tab.insertBefore(box, tab.firstChild);
+
+            const themeSel = document.getElementById('aw-cfg-theme');
+            const wrapAllCb = document.getElementById('aw-cfg-wrap-all');
+            const heroCb = document.getElementById('aw-cfg-festive-hero');
+            const rewrapBtn = document.getElementById('aw-rewrap-btn');
+
+            themeSel.value = cfg.theme;
+            wrapAllCb.checked = !!cfg.wrapAll;
+            heroCb.checked = !!cfg.useFestiveHero;
+
+            themeSel.onchange = () => {
+                cfg.theme = themeSel.value;
+                saveCfg();
+                applyFestiveVisuals();
+                applyGiftWraps();
+                if (typeof showToast === 'function') showToast('🎨 Tema festivo actualizado.', 'success');
+            };
+            wrapAllCb.onchange = () => {
+                cfg.wrapAll = wrapAllCb.checked;
+                cfg.wrapIds = {};
+                openedGifts.clear();
+                saveCfg();
+                applyGiftWraps();
+                decorateAdminBannersList();
+                const formCb = document.getElementById('banner-gift-wrap-input');
+                if (formCb) formCb.checked = cfg.wrapAll;
+                if (typeof showToast === 'function') {
+                    showToast(cfg.wrapAll ? '🎁 Todas las promos ahora salen envueltas.' : '📦 Papel de regalo desactivado en todas las promos.', 'success');
+                }
+            };
+            heroCb.onchange = () => {
+                cfg.useFestiveHero = heroCb.checked;
+                saveCfg();
+                applyHeroBg();
+            };
+            rewrapBtn.onclick = () => {
+                openedGifts.clear();
+                applyGiftWraps();
+                if (typeof showToast === 'function') showToast('🎁 Regalos listos para abrir otra vez.', 'info');
+            };
+        }
+
+        // 2. Casilla individual en el formulario de crear/editar banner
+        if (!document.getElementById('aw-banner-gift-label')) {
+            const exclCb = document.getElementById('banner-exclusive-input');
+            const exclLabel = exclCb ? exclCb.closest('label') : null;
+            if (exclLabel && exclLabel.parentNode) {
+                const lbl = document.createElement('label');
+                lbl.id = 'aw-banner-gift-label';
+                lbl.className = 'flex items-center justify-between gap-4 p-4 rounded-2xl bg-amber-500/10 border border-amber-400/40 cursor-pointer';
+                lbl.innerHTML = `
+                    <div>
+                        <div class="text-xs sm:text-sm font-extrabold text-amber-200">🎁 Envolver esta promoción en papel de regalo con moño</div>
+                        <div class="text-[11px] text-slate-300 mt-0.5">El cliente verá un regalo cerrado y al darle clic se rompe la envoltura para revelar la promo.</div>
+                    </div>
+                    <input type="checkbox" id="banner-gift-wrap-input" class="w-5 h-5 accent-[#fbbf24] shrink-0">
+                `;
+                exclLabel.parentNode.insertBefore(lbl, exclLabel.nextSibling);
+                document.getElementById('banner-gift-wrap-input').checked = !!cfg.wrapAll;
+            }
+        }
+    }
+
+    function decorateAdminBannersList() {
+        const list = document.getElementById('admin-banners-list');
+        if (!list || typeof appData === 'undefined' || !Array.isArray(appData.banners)) return;
+
+        Array.from(list.children).forEach((row, idx) => {
+            const banner = appData.banners[idx];
+            if (!banner) return;
+            const wrapped = shouldWrapBanner(banner);
+
+            // Badge visual
+            const badgeRow = row.firstElementChild && row.firstElementChild.firstElementChild;
+            if (badgeRow) {
+                const oldBadge = badgeRow.querySelector('.aw-admin-gift-badge');
+                if (oldBadge) oldBadge.remove();
+                if (wrapped) {
+                    const span = document.createElement('span');
+                    span.className = 'aw-admin-gift-badge text-[10px] px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 border border-amber-400/40 font-bold';
+                    span.textContent = '🎁 REGALO';
+                    badgeRow.appendChild(span);
+                }
+            }
+
+            // Botón rápido en cada fila
+            const btnGroup = row.lastElementChild;
+            if (btnGroup) {
+                btnGroup.classList.add('flex-wrap', 'justify-end');
+                const oldBtn = btnGroup.querySelector('.aw-admin-gift-toggle');
+                if (oldBtn) oldBtn.remove();
+
+                const toggleBtn = document.createElement('button');
+                toggleBtn.type = 'button';
+                toggleBtn.className = wrapped
+                    ? 'aw-admin-gift-toggle px-3 py-1.5 rounded-lg bg-amber-400/20 hover:bg-amber-400/30 border border-amber-400/50 text-amber-200 text-xs font-bold'
+                    : 'aw-admin-gift-toggle px-3 py-1.5 rounded-lg bg-abyss border border-abyssBorder hover:border-amber-400/50 text-slate-300 text-xs font-bold';
+                toggleBtn.textContent = wrapped ? '🎁 Quitar papel' : '🎁 Envolver';
+                toggleBtn.onclick = () => {
+                    const nextVal = !shouldWrapBanner(banner);
+                    cfg.wrapIds[banner.id] = nextVal;
+                    if (nextVal) openedGifts.delete(banner.id);
+                    saveCfg();
+                    applyGiftWraps();
+                    decorateAdminBannersList();
+                    if (typeof showToast === 'function') {
+                        showToast(nextVal ? '🎁 Banner envuelto en papel de regalo.' : '📦 Banner visible sin envoltura.', 'info');
+                    }
+                };
+                btnGroup.insertBefore(toggleBtn, btnGroup.firstChild);
+            }
+        });
+    }
+
+    function hookExistingFunctions() {
+        if (typeof window.renderBanners === 'function') {
+            const origRender = window.renderBanners;
+            window.renderBanners = function() {
+                origRender.apply(this, arguments);
+                applyGiftWraps();
+            };
+        }
+        if (typeof window.renderAdminBannersList === 'function') {
+            const origList = window.renderAdminBannersList;
+            window.renderAdminBannersList = function() {
+                origList.apply(this, arguments);
+                decorateAdminBannersList();
+            };
+        }
+        if (typeof window.resetBannerForm === 'function') {
+            const origReset = window.resetBannerForm;
+            window.resetBannerForm = function() {
+                origReset.apply(this, arguments);
+                const cb = document.getElementById('banner-gift-wrap-input');
+                if (cb) cb.checked = !!cfg.wrapAll;
+            };
+        }
+        if (typeof window.editBannerInAdmin === 'function') {
+            const origEdit = window.editBannerInAdmin;
+            window.editBannerInAdmin = function(id) {
+                origEdit.apply(this, arguments);
+                const b = appData.banners.find(x => x.id === id);
+                const cb = document.getElementById('banner-gift-wrap-input');
+                if (cb && b) cb.checked = shouldWrapBanner(b);
+            };
+        }
+        if (typeof window.saveBannerFromForm === 'function') {
+            const origSave = window.saveBannerFromForm;
+            window.saveBannerFromForm = function() {
+                const titleVal = (document.getElementById('banner-title-input')?.value || '').trim();
+                const editId = document.getElementById('edit-banner-id')?.value || '';
+                const cb = document.getElementById('banner-gift-wrap-input');
+                const wantsGift = cb ? cb.checked : !!cfg.wrapAll;
+                const prevLen = appData.banners.length;
+
+                origSave.apply(this, arguments);
+
+                if (!titleVal) return;
+                let savedId = editId;
+                if (!savedId && appData.banners.length > prevLen && appData.banners[0]) {
+                    savedId = appData.banners[0].id;
+                }
+                if (savedId) {
+                    cfg.wrapIds[savedId] = wantsGift;
+                    if (wantsGift) openedGifts.delete(savedId);
+                    saveCfg();
+                    applyGiftWraps();
+                    decorateAdminBannersList();
+                }
+            };
+        }
+        if (typeof window.applyStoreIdentityAndLocation === 'function') {
+            const origApply = window.applyStoreIdentityAndLocation;
+            window.applyStoreIdentityAndLocation = function() {
+                origApply.apply(this, arguments);
+                applyHeroBg();
+            };
+        }
+    }
+
+    function boot() {
+        hookExistingFunctions();
+        applyFestiveVisuals();
+        injectAdminControls();
+        applyGiftWraps();
+        decorateAdminBannersList();
+    }
+
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initFestive);
+        document.addEventListener('DOMContentLoaded', boot);
     } else {
-        initFestive();
+        boot();
     }
 })();
 </script>
-<!-- ==================== FIN MODO FESTIVO AISLADO ==================== -->
+<!-- ==================== FIN MODO FESTIVO + REGALOS ==================== -->
 </body>
 </html>
