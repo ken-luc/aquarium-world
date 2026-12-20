@@ -3790,5 +3790,202 @@
         });
     })();
     </script>
+    <!-- =====================================================================
+     MODO FESTIVO AISLADO (NAVIDAD / AÑO NUEVO)
+     Para apagarlo o cambiar de época, edita SOLO la línea TEMA_FESTIVO.
+     Para quitarlo por completo, borra desde aquí hasta el comentario final.
+===================================================================== -->
+<script>
+(function() {
+    // 🎛️ CONTROLES RÁPIDOS (cambia esto cuando quieras)
+    const TEMA_FESTIVO  = 'navidad'; // Opciones: 'navidad' | 'anio_nuevo' | 'off'
+    const MOSTRAR_BARRA = true;      // Franja de saludo arriba del menú
+    const MOSTRAR_LUCES = true;      // Guirnalda fina de luces LED arriba
+    const MOSTRAR_NIEVE = true;      // Copos o destellos suaves en pantalla
+
+    if (window.__awTemaFestivo || TEMA_FESTIVO === 'off') return;
+    window.__awTemaFestivo = true;
+
+    const TEMAS = {
+        navidad: {
+            barBg: 'linear-gradient(90deg, #450a0a 0%, #064e3b 50%, #450a0a 100%)',
+            barBorder: 'rgba(251, 191, 36, 0.4)',
+            barText: '🎄 ¡Feliz Navidad! Consulta nuestros packs y combos navideños en tienda • Atención por WhatsApp',
+            bulbs: ['#ef4444', '#10b981', '#fbbf24', '#38bdf8'],
+            particles: ['rgba(255,255,255,0.9)', 'rgba(186,230,253,0.85)'],
+            frameGradient: 'linear-gradient(120deg, #ef4444, #fbbf24, #10b981, #38bdf8, #ef4444)',
+            logoIcon: '🎅'
+        },
+        anio_nuevo: {
+            barBg: 'linear-gradient(90deg, #090d16 0%, #1e1b4b 50%, #090d16 100%)',
+            barBorder: 'rgba(251, 191, 36, 0.45)',
+            barText: '✨ ¡Feliz Año Nuevo 2027! Empieza el año armando tu nuevo acuario • Promos en tienda',
+            bulbs: ['#fbbf24', '#fef08a', '#38bdf8', '#f8fafc'],
+            particles: ['rgba(251,191,36,0.9)', 'rgba(254,240,138,0.85)', 'rgba(56,189,248,0.8)'],
+            frameGradient: 'linear-gradient(120deg, #fbbf24, #fef08a, #0ea5e9, #38bdf8, #fbbf24)',
+            logoIcon: '✨'
+        }
+    };
+
+    const theme = TEMAS[TEMA_FESTIVO];
+    if (!theme) return;
+
+    function initFestive() {
+        // 1. Estilos aislados
+        const style = document.createElement('style');
+        style.id = 'aw-festive-styles';
+        style.textContent = `
+            #aw-festive-bar {
+                background: ${theme.barBg};
+                border-bottom: 1px solid ${theme.barBorder};
+                color: #fef3c7;
+                font-size: 12px;
+                font-weight: 700;
+                padding: 7px 36px 7px 14px;
+                text-align: center;
+                position: relative;
+                z-index: 55;
+            }
+            #aw-festive-bar button {
+                position: absolute;
+                right: 10px;
+                top: 50%;
+                transform: translateY(-50%);
+                color: rgba(254, 243, 199, 0.8);
+                font-weight: 800;
+                font-size: 13px;
+                cursor: pointer;
+                background: transparent;
+                border: none;
+                padding: 2px 6px;
+            }
+            #aw-lights-strip {
+                position: fixed;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 12px;
+                display: flex;
+                justify-content: space-around;
+                align-items: flex-start;
+                pointer-events: none;
+                z-index: 60;
+                border-top: 1px solid rgba(148, 163, 184, 0.25);
+                overflow: hidden;
+            }
+            .aw-bulb {
+                width: 6px;
+                height: 6px;
+                border-radius: 999px;
+                margin-top: 1px;
+                box-shadow: 0 0 8px 1px currentColor;
+                animation: awBlink 2s ease-in-out infinite alternate;
+            }
+            @keyframes awBlink {
+                0%   { opacity: 0.35; transform: scale(0.9); }
+                100% { opacity: 1;    transform: scale(1.15); }
+            }
+            #aw-snow-layer {
+                position: fixed;
+                inset: 0;
+                pointer-events: none;
+                z-index: 40;
+                overflow: hidden;
+            }
+            .aw-particle {
+                position: absolute;
+                top: -10px;
+                border-radius: 999px;
+                animation-name: awFall;
+                animation-timing-function: linear;
+                animation-iteration-count: infinite;
+            }
+            @keyframes awFall {
+                0%   { transform: translateY(-10px) translateX(0px); }
+                50%  { transform: translateY(50vh) translateX(16px); }
+                100% { transform: translateY(105vh) translateX(-10px); }
+            }
+            /* Cambia sutilmente el borde brillante de lotes exclusivos */
+            .exclusive-aqua-frame {
+                background: ${theme.frameGradient} !important;
+                background-size: 300% 300% !important;
+            }
+            @media (prefers-reduced-motion: reduce) {
+                .aw-bulb, .aw-particle { animation: none !important; }
+                #aw-snow-layer { display: none !important; }
+            }
+        `;
+        document.head.appendChild(style);
+
+        // 2. Barra de saludo justo encima del menú (se va al hacer scroll)
+        if (MOSTRAR_BARRA) {
+            const header = document.querySelector('header');
+            if (header && header.parentNode) {
+                const bar = document.createElement('div');
+                bar.id = 'aw-festive-bar';
+                bar.innerHTML = `<span>${theme.barText}</span><button type="button" aria-label="Cerrar aviso">✕</button>`;
+                bar.querySelector('button').onclick = () => bar.remove();
+                header.parentNode.insertBefore(bar, header);
+            }
+        }
+
+        // 3. Guirnalda fina de luces LED arriba
+        if (MOSTRAR_LUCES) {
+            const lights = document.createElement('div');
+            lights.id = 'aw-lights-strip';
+            const bulbCount = window.innerWidth < 640 ? 14 : 26;
+            for (let i = 0; i < bulbCount; i++) {
+                const bulb = document.createElement('span');
+                bulb.className = 'aw-bulb';
+                const c = theme.bulbs[i % theme.bulbs.length];
+                bulb.style.background = c;
+                bulb.style.color = c;
+                bulb.style.animationDelay = ((i % 4) * 0.45).toFixed(2) + 's';
+                lights.appendChild(bulb);
+            }
+            document.body.appendChild(lights);
+        }
+
+        // 4. Nieve / destellos ligeros
+        if (MOSTRAR_NIEVE) {
+            const layer = document.createElement('div');
+            layer.id = 'aw-snow-layer';
+            const count = window.innerWidth < 640 ? 14 : 26;
+            for (let i = 0; i < count; i++) {
+                const dot = document.createElement('span');
+                dot.className = 'aw-particle';
+                const size = (2 + Math.random() * 4).toFixed(1);
+                dot.style.width = size + 'px';
+                dot.style.height = size + 'px';
+                dot.style.left = (Math.random() * 100).toFixed(1) + '%';
+                dot.style.background = theme.particles[i % theme.particles.length];
+                dot.style.opacity = (0.28 + Math.random() * 0.5).toFixed(2);
+                dot.style.animationDuration = (7 + Math.random() * 9).toFixed(1) + 's';
+                dot.style.animationDelay = (-Math.random() * 14).toFixed(1) + 's';
+                layer.appendChild(dot);
+            }
+            document.body.appendChild(layer);
+        }
+
+        // 5. Detallito festivo sobre el logo (no se borra al cambiar el logo en el panel)
+        const logoLink = document.querySelector('a[href="#inicio"]');
+        if (logoLink && theme.logoIcon) {
+            logoLink.style.position = 'relative';
+            const icon = document.createElement('span');
+            icon.textContent = theme.logoIcon;
+            icon.setAttribute('aria-hidden', 'true');
+            icon.style.cssText = 'position:absolute;top:-5px;left:34px;font-size:15px;transform:rotate(18deg);pointer-events:none;z-index:2;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.65));';
+            logoLink.appendChild(icon);
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initFestive);
+    } else {
+        initFestive();
+    }
+})();
+</script>
+<!-- ==================== FIN MODO FESTIVO AISLADO ==================== -->
 </body>
 </html>
