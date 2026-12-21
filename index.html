@@ -185,8 +185,7 @@
         <!-- Foto Real de la Fachada AQUARIUM WORLD y su gente (Editable desde Panel Dueños) -->
         <div class="absolute inset-0 z-0">
             <img id="hero-bg-image" 
-                 src="image_ec7e41.jpg" 
-                 onerror="this.src='https://placehold.co/1600x900/04070d/0ea5e9?text=AQUARIUM+WORLD+Especialistas+en+Acuariofilia'"
+                 src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
                  alt="Fachada AQUARIUM WORLD con letrero, arco de globos y clientes" 
                  class="w-full h-full object-cover object-center opacity-65 transition-all duration-500">
             <!-- Degradado suave desde la izquierda para que tanto el texto como la tienda y las personas se vean nítidos y vivos -->
@@ -931,26 +930,24 @@
                 <h3 class="text-xl font-black text-white">🔐 Acceso Dueños</h3>
                 <button onclick="closeAdminAuth()" class="text-slate-400 hover:text-white font-bold">✕</button>
             </div>
-            <div class="p-3 rounded-xl bg-aquaElectric/10 border border-aquaElectric/30 text-xs text-aquaBright">
-                <strong>Datos de prueba:</strong><br>
-                Correo: <code>demo@aquariumworld.com</code> • Clave: <code>1234</code>
-            </div>
-            <div class="space-y-3">
-                <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Correo Administrador</label>
-                    <input type="email" id="admin-email-input" value="demo@aquariumworld.com"
-                        class="w-full px-3.5 py-2.5 rounded-xl bg-abyss border border-abyssBorder text-sm text-white focus:outline-none focus:border-aquaElectric">
+            <form autocomplete="off" novalidate onsubmit="event.preventDefault(); verifyAdminPin();" class="space-y-5">
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Acceso</label>
+                        <input type="text" inputmode="email" id="admin-email-input" name="admin_id_field" autocomplete="off" readonly onfocus="this.removeAttribute('readonly');" placeholder="Correo administrador"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-abyss border border-abyssBorder text-sm text-white placeholder-slate-500 focus:outline-none focus:border-aquaElectric">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-300 mb-1">Contraseña</label>
+                        <input type="password" id="admin-pin-input" name="admin_key_field" autocomplete="off" placeholder="Contraseña"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-abyss border border-abyssBorder text-sm text-white placeholder-slate-500 focus:outline-none focus:border-aquaElectric">
+                    </div>
+                    <p id="admin-pin-error" class="hidden text-xs text-rose-400 font-semibold"></p>
                 </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-300 mb-1">Contraseña</label>
-                    <input type="password" id="admin-pin-input" placeholder="1234" onkeydown="if(event.key==='Enter') verifyAdminPin()"
-                        class="w-full px-3.5 py-2.5 rounded-xl bg-abyss border border-abyssBorder text-sm text-white focus:outline-none focus:border-aquaElectric">
-                </div>
-                <p id="admin-pin-error" class="hidden text-xs text-rose-400 font-semibold"></p>
-            </div>
-            <button onclick="verifyAdminPin()" class="w-full py-3 rounded-xl bg-aquaElectric hover:bg-aquaBright text-abyss font-extrabold text-sm transition-all">
-                Ingresar al Panel
-            </button>
+                <button type="submit" id="admin-login-btn" class="w-full py-3 rounded-xl bg-aquaElectric hover:bg-aquaBright text-abyss font-extrabold text-sm transition-all disabled:opacity-60">
+                    Ingresar al Panel
+                </button>
+            </form>
         </div>
     </div>
 
@@ -1040,7 +1037,7 @@
                             <input type="text" id="banner-video-url-input" placeholder="Pega enlace de TikTok / video (.mp4) o sube el archivo"
                                 class="flex-1 px-3.5 py-2 rounded-xl bg-abyssCard border border-abyssBorder text-xs text-white">
                             <label class="px-4 py-2 rounded-xl bg-plantGreen/15 hover:bg-plantGreen/25 border border-plantGreen/40 text-plantGreen text-xs font-bold cursor-pointer text-center shrink-0">
-                                📹 Subir Video (.mp4)
+                                📹 Subir Video (.mp4 / .webm / .mov)
                                 <input type="file" accept="video/mp4,video/webm,video/quicktime" class="hidden" onchange="handleBannerVideoUpload(event)">
                             </label>
                         </div>
@@ -1349,9 +1346,50 @@
     <!-- =====================================================================
          LÓGICA JAVASCRIPT COMPLETA
     ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+        import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+        const app = initializeApp({
+            apiKey: "AIzaSyDaZ9r6Ct8Qj4WyPSAblB82zXS_4t7Xjr8",
+            authDomain: "aquariumworld-be463.firebaseapp.com",
+            projectId: "aquariumworld-be463",
+            storageBucket: "aquariumworld-be463.firebasestorage.app",
+            messagingSenderId: "33004222476",
+            appId: "1:33004222476:web:37c55a7e957ae2f5cbd629"
+        });
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const clean = (x) => JSON.parse(JSON.stringify(x));
+        const need = () => { if (!auth.currentUser) throw new Error('no-auth'); };
+        const put = (k, v) => setDoc(doc(db, 'aw', k), clean(v));
+
+        window.__awCloud = {
+            async saveData(d) {
+                need();
+                await Promise.all([
+                    put('settings', d.settings), put('groups', { items: d.groups }), put('families', { items: d.families }),
+                    put('banners', { items: d.banners }), put('products', { items: d.products })
+                ]);
+            },
+            async saveFestive(c) { need(); await put('festive', c); },
+            login: (email, pass) => signInWithEmailAndPassword(auth, email, pass),
+            logout: () => signOut(auth)
+        };
+
+        ['settings', 'groups', 'families', 'banners', 'products', 'festive'].forEach((k) => {
+            onSnapshot(doc(db, 'aw', k), (snap) => {
+                if (snap.metadata.hasPendingWrites || !snap.exists()) return;
+                if (window.__awOnRemote) window.__awOnRemote(k, snap.data());
+            }, (err) => console.error('Firestore', k, err.code));
+        });
+        onAuthStateChanged(auth, (user) => { if (window.__awOnAuth) window.__awOnAuth(!!user); });
+    </script>
+
     <script>
-        const STORAGE_KEY = 'aquarium_world_motupe_v4';
-        const DEFAULT_HERO_BG = 'image_ec7e41.jpg';
+        const CLEAN_HERO_FALLBACK = 'data:image/svg+xml;utf8,' + encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='1600' height='900'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='#04070d'/><stop offset='1' stop-color='#0c4a6e'/></linearGradient></defs><rect width='1600' height='900' fill='url(#g)'/></svg>");
+        const DEFAULT_HERO_BG = '';
 
         const DEFAULT_GROUPS = [
             { id: 'Agua Dulce', emoji: '🐟', name: 'Agua Dulce' },
@@ -1385,7 +1423,7 @@
                 storeAddress: 'AQUARIUM WORLD Motupe',
                 storeMapsUrl: 'https://maps.google.com/?q=AQUARIUM+WORLD+motupe',
                 waNumber: '51962862469',
-                waGroup: 'https://chat.whatsapp.com/',
+                waGroup: '',
                 glassRatePerCm2: 0.015,
                 standBaseAluminio: 95,
                 standBaseMueble: 185,
@@ -1532,29 +1570,34 @@
         // PERSISTENCIA LOCAL
         // =====================================================================
         function loadAppData() {
-            try {
-                const raw = localStorage.getItem(STORAGE_KEY);
-                if (!raw) return JSON.parse(JSON.stringify(FACTORY_DATA));
-                const parsed = JSON.parse(raw);
-                return {
-                    settings: { ...FACTORY_DATA.settings, ...(parsed.settings || {}) },
-                    groups: Array.isArray(parsed.groups) && parsed.groups.length ? parsed.groups : JSON.parse(JSON.stringify(DEFAULT_GROUPS)),
-                    families: Array.isArray(parsed.families) && parsed.families.length ? parsed.families : JSON.parse(JSON.stringify(DEFAULT_FAMILIES)),
-                    banners: Array.isArray(parsed.banners) ? parsed.banners : [],
-                    products: Array.isArray(parsed.products) ? parsed.products : []
-                };
-            } catch (e) {
-                return JSON.parse(JSON.stringify(FACTORY_DATA));
-            }
+            return JSON.parse(JSON.stringify(FACTORY_DATA));
         }
 
         function saveAppData() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
-            } catch (e) {
-                showToast('⚠️ Memoria llena. Usa enlaces URL o restaura la demo.', 'error');
-            }
+            if (!window.__awCloud) { showToast('⚠️ Sin conexión con la nube. No se guardó.', 'error'); return; }
+            window.__awCloud.saveData(appData).catch(() => {
+                showToast('⚠️ No se pudo guardar en la nube. Verifica tu sesión y conexión.', 'error');
+            });
         }
+
+        let __awRenderTimer = null;
+        window.__awOnRemote = function(key, data) {
+            if (key === 'festive') { if (window.__awFestiveRemote) window.__awFestiveRemote(data); return; }
+            if (key === 'settings') appData.settings = { ...FACTORY_DATA.settings, ...data };
+            else if (Array.isArray(data.items)) appData[key] = data.items;
+            clearTimeout(__awRenderTimer);
+            __awRenderTimer = setTimeout(() => {
+                try {
+                    applyStoreIdentityAndLocation(); renderBanners(); renderGroupTabs();
+                    renderSubcategoryTabs(); renderCatalog(); calculateTankQuote();
+                    if (window.__awFestiveRefresh) window.__awFestiveRefresh();
+                } catch (e) { console.error('Render remoto', e); }
+            }, 60);
+        };
+        window.__awOnAuth = function(isAdmin) {
+            window.currentAdminUser = isAdmin ? { admin: true } : null;
+            if (!isAdmin && typeof closeAdminPanel === 'function') closeAdminPanel();
+        };
 
         function formatPhoneDisplay(waNum) {
             const clean = String(waNum || '51962862469').replace(/\D/g, '');
@@ -1590,7 +1633,7 @@
 
             document.getElementById('hero-main-title').textContent = s.heroTitle;
             document.getElementById('hero-main-subtitle').textContent = s.heroSubtitle;
-            document.getElementById('hero-bg-image').src = s.heroBgUrl || DEFAULT_HERO_BG;
+            document.getElementById('hero-bg-image').src = s.heroBgUrl || CLEAN_HERO_FALLBACK;
 
             document.getElementById('hero-card-address').textContent = s.storeAddress;
             document.getElementById('store-location-text').textContent = `${s.storeAddress} — Encuéntranos directo en Google Maps y escríbenos antes de venir para separarte tus peces.`;
@@ -1606,7 +1649,7 @@
         // =====================================================================
         function isDirectVideoFile(url) {
             if (!url) return false;
-            return /^blob:|^data:video|\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url.trim());
+            return /res\.cloudinary\.com\/[^/]+\/video\/upload\//i.test(url.trim()) || /\.(mp4|webm|ogg|mov)(\?.*)?$/i.test(url.trim());
         }
 
         function renderBanners() {
@@ -2787,12 +2830,12 @@
                 openAdminPanel();
                 return;
             }
-            document.getElementById('admin-pin-input').value = '';
+            clearAdminLoginFields();
             document.getElementById('admin-pin-error').classList.add('hidden');
             const m = document.getElementById('admin-auth-modal');
             m.classList.remove('hidden');
             m.classList.add('flex');
-            setTimeout(() => document.getElementById('admin-pin-input').focus(), 100);
+            setTimeout(() => document.getElementById('admin-email-input').focus(), 100);
         }
 
         function closeAdminAuth() {
@@ -2801,23 +2844,45 @@
             m.classList.remove('flex');
         }
 
-        function verifyAdminPin() {
-            const email = document.getElementById('admin-email-input').value.trim().toLowerCase();
-            const password = document.getElementById('admin-pin-input').value.trim();
-            const errEl = document.getElementById('admin-pin-error');
+        function clearAdminLoginFields() {
+            const a = document.getElementById('admin-email-input');
+            const b = document.getElementById('admin-pin-input');
+            if (a) { a.value = ''; a.setAttribute('readonly', ''); }
+            if (b) b.value = '';
+        }
 
-            if ((email === 'demo@aquariumworld.com' || email === 'demo@aquanatura.com') && password === '1234') {
-                window.currentAdminUser = { email };
+        async function verifyAdminPin() {
+            const email = document.getElementById('admin-email-input').value.trim();
+            const password = document.getElementById('admin-pin-input').value;
+            const errEl = document.getElementById('admin-pin-error');
+            const btn = document.getElementById('admin-login-btn');
+            const fail = (t) => { errEl.textContent = t; errEl.classList.remove('hidden'); };
+            errEl.classList.add('hidden');
+            if (!email || !password) { fail('Ingresa tu correo y contraseña.'); return; }
+            if (!window.__awCloud) { fail('No se pudo conectar con el servidor. Revisa tu internet y recarga la página.'); return; }
+            btn.disabled = true; btn.textContent = 'Verificando…';
+            try {
+                await window.__awCloud.login(email, password);
+                clearAdminLoginFields();
                 closeAdminAuth();
                 openAdminPanel();
-            } else {
-                errEl.textContent = 'Usa demo@aquariumworld.com y clave 1234';
-                errEl.classList.remove('hidden');
+                showToast('✅ Sesión iniciada: Administrador', 'success');
+            } catch (e) {
+                const c = (e && e.code) || '';
+                if (c === 'auth/too-many-requests') fail('Demasiados intentos. Espera unos minutos e inténtalo de nuevo.');
+                else if (c === 'auth/network-request-failed') fail('Sin conexión. Revisa tu internet.');
+                else if (c === 'auth/invalid-email') fail('El correo no tiene un formato válido.');
+                else fail('Correo o contraseña incorrectos.');
+            } finally {
+                btn.disabled = false; btn.textContent = 'Ingresar al Panel';
+                document.getElementById('admin-pin-input').value = '';
             }
         }
 
-        function logoutAdmin() {
+        async function logoutAdmin() {
+            try { if (window.__awCloud) await window.__awCloud.logout(); } catch (e) {}
             window.currentAdminUser = null;
+            clearAdminLoginFields();
             closeAdminPanel();
             showToast('🔒 Sesión cerrada.', 'info');
         }
@@ -2830,7 +2895,7 @@
             document.getElementById('cfg-hero-title').value = s.heroTitle;
             document.getElementById('cfg-hero-subtitle').value = s.heroSubtitle;
             document.getElementById('cfg-hero-bg-url').value = s.heroBgUrl;
-            document.getElementById('cfg-hero-bg-preview').src = s.heroBgUrl || DEFAULT_HERO_BG;
+            document.getElementById('cfg-hero-bg-preview').src = s.heroBgUrl || CLEAN_HERO_FALLBACK;
             document.getElementById('cfg-store-address').value = s.storeAddress;
             document.getElementById('cfg-store-maps-url').value = s.storeMapsUrl;
             renderAdminLogoPreview();
@@ -3013,14 +3078,28 @@
             renderTempBannerPhotos();
         }
 
-        function handleBannerVideoUpload(event) {
+        async function handleBannerVideoUpload(event) {
             const file = event.target.files[0];
             if (!file) return;
+            const st = document.getElementById('banner-video-status');
+            if (!/^video\//.test(file.type) && !/\.(mp4|webm|mov)$/i.test(file.name)) {
+                st.innerHTML = '<span class="text-rose-400 font-bold">⚠️ Formato no válido. Usa .mp4, .webm o .mov</span>';
+                event.target.value = '';
+                return;
+            }
             const sizeMb = (file.size / (1024 * 1024)).toFixed(1);
-            const blobUrl = URL.createObjectURL(file);
-            document.getElementById('banner-video-url-input').value = blobUrl;
-            document.getElementById('banner-video-status').innerHTML = `<span class="text-plantGreen font-bold">✓ Video cargado (${escapeHtml(file.name)} — ${sizeMb} MB)</span>`;
-            showToast(`🎬 Video listo (${sizeMb} MB). Pulsa Publicar para verlo.`, 'success');
+            st.innerHTML = `<span class="text-aquaBright font-bold">⏳ Subiendo video… 0% (${sizeMb} MB). No cierres esta ventana.</span>`;
+            try {
+                const url = await cloudinaryUpload(file, 'video', (p) => {
+                    st.innerHTML = `<span class="text-aquaBright font-bold">⏳ Subiendo video… ${p}% (${sizeMb} MB). No cierres esta ventana.</span>`;
+                });
+                document.getElementById('banner-video-url-input').value = url;
+                st.innerHTML = `<span class="text-plantGreen font-bold">✓ Video subido (${escapeHtml(file.name)} — ${sizeMb} MB)</span>`;
+                showToast('🎬 Video subido. Pulsa Publicar.', 'success');
+            } catch (err) {
+                st.innerHTML = `<span class="text-rose-400 font-bold">⚠️ Falló la subida: ${escapeHtml(err.message)}</span>`;
+                showToast('⚠️ No se pudo subir el video.', 'error');
+            }
             event.target.value = '';
         }
 
@@ -3386,8 +3465,8 @@
         }
 
         function resetHeroBg() {
-            document.getElementById('cfg-hero-bg-url').value = DEFAULT_HERO_BG;
-            document.getElementById('cfg-hero-bg-preview').src = DEFAULT_HERO_BG;
+            document.getElementById('cfg-hero-bg-url').value = '';
+            document.getElementById('cfg-hero-bg-preview').src = CLEAN_HERO_FALLBACK;
         }
 
         function saveIdentityAndLocation() {
@@ -3407,7 +3486,7 @@
 
         function saveContactSettings() {
             appData.settings.waNumber = document.getElementById('cfg-wa-number').value.replace(/\D/g, '') || '51962862469';
-            appData.settings.waGroup = document.getElementById('cfg-wa-group').value.trim() || 'https://chat.whatsapp.com/';
+            appData.settings.waGroup = document.getElementById('cfg-wa-group').value.trim();
             appData.settings.glassRatePerCm2 = parseFloat(document.getElementById('cfg-glass-rate').value) || 0.015;
             appData.settings.standBaseAluminio = parseFloat(document.getElementById('cfg-stand-aluminio').value) || 95;
             appData.settings.standBaseMueble = parseFloat(document.getElementById('cfg-stand-mueble').value) || 185;
@@ -3420,6 +3499,7 @@
         }
 
         function restoreFactoryDefaults() {
+            if (!confirm('¿Restaurar datos iniciales? Esto SOBREESCRIBE en la nube el catálogo, novedades y ajustes que ven todos los clientes.')) return;
             appData = JSON.parse(JSON.stringify(FACTORY_DATA));
             saveAppData();
             applyStoreIdentityAndLocation();
@@ -3432,33 +3512,61 @@
             showToast('🔄 Datos iniciales restaurados.', 'info');
         }
 
-        // Compresión de imágenes
-        function processAndUploadImage(fileOrBlob, maxW = 1000, maxH = 700) {
+        // Subida directa a Cloudinary (unsigned): solo se guarda secure_url
+        const CLOUDINARY = { cloud: 'b0xwwb1d', preset: 'aquariumworld_web' };
+
+        function cloudinaryUpload(fileOrBlob, kind, onProgress) {
+            return new Promise((resolve, reject) => {
+                const fd = new FormData();
+                fd.append('file', fileOrBlob);
+                fd.append('upload_preset', CLOUDINARY.preset);
+                const xhr = new XMLHttpRequest();
+                xhr.open('POST', `https://api.cloudinary.com/v1_1/${CLOUDINARY.cloud}/${kind}/upload`);
+                xhr.upload.onprogress = (e) => { if (e.lengthComputable && onProgress) onProgress(Math.round(e.loaded * 100 / e.total)); };
+                xhr.onload = () => {
+                    try {
+                        const r = JSON.parse(xhr.responseText);
+                        if (xhr.status >= 200 && xhr.status < 300 && r.secure_url) resolve(r.secure_url);
+                        else reject(new Error((r.error && r.error.message) || 'Error al subir'));
+                    } catch (err) { reject(err); }
+                };
+                xhr.onerror = () => reject(new Error('Sin conexión'));
+                xhr.send(fd);
+            });
+        }
+
+        function resizeImageToBlob(file, maxW, maxH) {
             return new Promise((resolve) => {
                 const reader = new FileReader();
-                reader.onload = function(e) {
+                reader.onload = (e) => {
                     const img = new Image();
-                    img.onload = function() {
-                        let w = img.width;
-                        let h = img.height;
-                        if (w > maxW || h > maxH) {
-                            const ratio = Math.min(maxW / w, maxH / h);
-                            w = Math.round(w * ratio);
-                            h = Math.round(h * ratio);
-                        }
-                        const canvas = document.createElement('canvas');
-                        canvas.width = w;
-                        canvas.height = h;
-                        const ctx = canvas.getContext('2d');
-                        ctx.drawImage(img, 0, 0, w, h);
-                        resolve(canvas.toDataURL('image/jpeg', 0.82));
+                    img.onload = () => {
+                        let w = img.width, h = img.height;
+                        if (w > maxW || h > maxH) { const r = Math.min(maxW / w, maxH / h); w = Math.round(w * r); h = Math.round(h * r); }
+                        const c = document.createElement('canvas');
+                        c.width = w; c.height = h;
+                        c.getContext('2d').drawImage(img, 0, 0, w, h);
+                        c.toBlob((b) => resolve(b), 'image/jpeg', 0.85);
                     };
                     img.onerror = () => resolve(null);
                     img.src = e.target.result;
                 };
                 reader.onerror = () => resolve(null);
-                reader.readAsDataURL(fileOrBlob);
+                reader.readAsDataURL(file);
             });
+        }
+
+        async function processAndUploadImage(fileOrBlob, maxW = 1000, maxH = 700) {
+            showToast('⬆️ Subiendo foto…', 'info');
+            try {
+                const blob = (await resizeImageToBlob(fileOrBlob, maxW, maxH)) || fileOrBlob;
+                const url = await cloudinaryUpload(blob, 'image');
+                showToast('✅ Foto subida.', 'success');
+                return url;
+            } catch (err) {
+                showToast('⚠️ No se pudo subir la foto: ' + err.message, 'error');
+                return null;
+            }
         }
 
         async function handleImageUpload(event, inputId, previewId) {
@@ -3503,7 +3611,12 @@
         }
 
         function joinWhatsAppGroup() {
-            window.open(appData.settings.waGroup || 'https://chat.whatsapp.com/', '_blank', 'noopener,noreferrer');
+            const link = String(appData.settings.waGroup || '').trim();
+            if (!/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]{8,}/.test(link)) {
+                showToast('💬 El grupo de WhatsApp estará disponible muy pronto. Mientras tanto escríbenos por WhatsApp.', 'info');
+                return;
+            }
+            window.open(link, '_blank', 'noopener,noreferrer');
         }
 
         function toggleMobileMenu() {
@@ -3620,7 +3733,7 @@
         if (window.__fpCartAquaWorld) return;
         window.__fpCartAquaWorld = true;
 
-        const CART_STORAGE_KEY = 'aquarium_world_cart_v4';
+        const CART_STORAGE_KEY = 'aw_cart_v1';
         const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         let fpCart = loadCart();
 
@@ -3799,9 +3912,9 @@
     if (window.__awFestiveGiftV2) return;
     window.__awFestiveGiftV2 = true;
 
-    const CFG_KEY = 'aw_festive_gift_cfg_v2';
     const DEFAULT_CFG = {
         theme: 'navidad',      // 'navidad' | 'anio_nuevo' | 'off'
+        festiveHeroUrl: '',     // URL propia (Cloudinary) de portada navideña
         useFestiveHero: true,  // Cambia la portada a navidad-acuario.jpg en Navidad
         wrapAll: true,         // Envuelve todas las promos en papel de regalo
         wrapIds: {},           // Control individual por id de banner: { b1: true/false }
@@ -3859,26 +3972,17 @@
     const openedGifts = new Set();
     let cfg = loadCfg();
 
-    function loadCfg() {
-        try {
-            const raw = localStorage.getItem(CFG_KEY);
-            if (!raw) return { ...DEFAULT_CFG, wrapIds: {} };
-            const p = JSON.parse(raw);
-            return {
-                ...DEFAULT_CFG,
-                ...(p || {}),
-                wrapIds: (p && p.wrapIds && typeof p.wrapIds === 'object') ? p.wrapIds : {}
-            };
-        } catch (e) {
-            return { ...DEFAULT_CFG, wrapIds: {} };
-        }
-    }
+    function loadCfg() { return { ...DEFAULT_CFG, wrapIds: {} }; }
 
     function saveCfg() {
-        try {
-            localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
-        } catch (e) {}
+        if (window.__awCloud) window.__awCloud.saveFestive(cfg).catch(() => {});
     }
+
+    window.__awFestiveRemote = function(p) {
+        cfg = { ...DEFAULT_CFG, ...(p || {}), wrapIds: (p && p.wrapIds && typeof p.wrapIds === 'object') ? p.wrapIds : {} };
+        try { applyFestiveVisuals(); applyGiftWraps(); } catch (e) {}
+    };
+    window.__awFestiveRefresh = function() { try { applyFestiveVisuals(); applyGiftWraps(); } catch (e) {} };
 
     function getThemeObj() {
         return THEMES[cfg.theme] || THEMES.off;
@@ -4202,15 +4306,15 @@
         const t = getThemeObj();
         const fallbackSrc = (typeof appData !== 'undefined' && appData.settings && appData.settings.heroBgUrl)
             ? appData.settings.heroBgUrl
-            : 'image_ec7e41.jpg';
-        const targetSrc = (cfg.theme === 'navidad' && cfg.useFestiveHero && t.heroBg)
-            ? t.heroBg
+            : CLEAN_HERO_FALLBACK;
+        const targetSrc = (cfg.theme === 'navidad' && cfg.useFestiveHero && (cfg.festiveHeroUrl || t.heroBg))
+            ? (cfg.festiveHeroUrl || t.heroBg)
             : fallbackSrc;
 
         img.onerror = function() {
             if (this.dataset.awTriedFallback === '1') {
                 this.onerror = null;
-                this.src = '[https://placehold.co/1600x900/04070d/0ea5e9?text=AQUARIUM+WORLD+Especialistas+en+Acuariofilia](https://placehold.co/1600x900/04070d/0ea5e9?text=AQUARIUM+WORLD+Especialistas+en+Acuariofilia)';
+                this.src = CLEAN_HERO_FALLBACK;
                 return;
             }
             this.dataset.awTriedFallback = '1';
@@ -4438,7 +4542,7 @@
                         <input type="checkbox" id="aw-cfg-wrap-all" class="w-4 h-4 accent-[#fbbf24] shrink-0">
                     </label>
                     <label class="p-3 rounded-2xl bg-abyss border border-abyssBorder flex items-center justify-between gap-3 cursor-pointer">
-                        <span class="font-bold text-slate-200">🖼️ Portada navidad-acuario.jpg</span>
+                        <span class="font-bold text-slate-200">🖼️ Usar portada navideña</span>
                         <input type="checkbox" id="aw-cfg-festive-hero" class="w-4 h-4 accent-[#10b981] shrink-0">
                     </label>
                 </div>
@@ -4453,6 +4557,33 @@
             themeSel.value = cfg.theme;
             wrapAllCb.checked = !!cfg.wrapAll;
             heroCb.checked = !!cfg.useFestiveHero;
+            const heroRow = document.createElement('div');
+            heroRow.className = 'sm:col-span-2 p-3 rounded-2xl bg-abyss border border-abyssBorder space-y-2';
+            heroRow.innerHTML = `<div class="text-xs font-bold text-slate-200">🎄 Foto de portada navideña (sube, pega URL o Ctrl+V)</div>
+                <div class="flex gap-2">
+                    <input type="text" id="aw-cfg-festive-hero-url" placeholder="Vacío = usa navidad-acuario.jpg" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-abyssCard border border-abyssBorder text-xs text-white">
+                    <label class="px-3 py-2 rounded-xl bg-aquaElectric text-abyss text-xs font-bold cursor-pointer shrink-0">📁 Subir<input type="file" accept="image/*" id="aw-cfg-festive-hero-file" class="hidden"></label>
+                </div>`;
+            heroCb.closest('label').parentNode.appendChild(heroRow);
+            const fUrl = heroRow.querySelector('#aw-cfg-festive-hero-url');
+            fUrl.value = cfg.festiveHeroUrl || '';
+            const setFestiveHero = (u) => { cfg.festiveHeroUrl = u; fUrl.value = u; saveCfg(); applyHeroBg(); };
+            fUrl.onchange = () => setFestiveHero(fUrl.value.trim());
+            fUrl.onpaste = async (ev) => {
+                const items = (ev.clipboardData || {}).items || [];
+                for (const it of items) if (it.type.indexOf('image') !== -1) {
+                    ev.preventDefault();
+                    const u = await processAndUploadImage(it.getAsFile(), 1600, 900);
+                    if (u) setFestiveHero(u);
+                    return;
+                }
+            };
+            heroRow.querySelector('#aw-cfg-festive-hero-file').onchange = async (ev) => {
+                const f = ev.target.files[0]; if (!f) return;
+                const u = await processAndUploadImage(f, 1600, 900);
+                if (u) setFestiveHero(u);
+                ev.target.value = '';
+            };
 
             themeSel.onchange = () => {
                 cfg.theme = themeSel.value;
