@@ -282,6 +282,30 @@
                                 </div>
                                 <span class="text-xs font-bold text-plantGreen">Escribir →</span>
                             </button>
+
+                            <a href="https://www.tiktok.com/@aquariumworld_01" target="_blank" rel="noopener noreferrer"
+                               class="w-full flex items-center justify-between gap-3 p-3 rounded-2xl bg-abyss/80 border border-pink-400/40 hover:border-pink-400 hover:bg-pink-500/10 transition-colors">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <span class="text-xl leading-none">🎵</span>
+                                    <div class="min-w-0">
+                                        <div class="text-[11px] font-bold uppercase tracking-wider text-pink-300">TikTok</div>
+                                        <div class="text-base font-bold text-white truncate">@aquariumworld_01</div>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-bold text-pink-300 shrink-0">Ver videos →</span>
+                            </a>
+
+                            <button type="button" onclick="joinWhatsAppGroup()"
+                               class="w-full flex items-center justify-between gap-3 p-3 rounded-2xl bg-abyss/80 border border-plantGreen/40 hover:border-plantGreen hover:bg-plantGreen/10 transition-colors text-left">
+                                <div class="flex items-center gap-3 min-w-0">
+                                    <span class="text-xl leading-none">👥</span>
+                                    <div class="min-w-0">
+                                        <div class="text-[11px] font-bold uppercase tracking-wider text-plantGreen">Grupo de WhatsApp</div>
+                                        <div id="hero-card-group-sub" class="text-base font-bold text-white truncate">Únete a la comunidad</div>
+                                    </div>
+                                </div>
+                                <span class="text-xs font-bold text-plantGreen shrink-0">Unirme →</span>
+                            </button>
                         </div>
 
                         <div class="grid grid-cols-3 gap-2 pt-1 text-center">
@@ -2087,6 +2111,8 @@
             document.getElementById('hero-card-name').textContent = s.brandName;
             document.getElementById('hero-card-sub').textContent = s.brandSubtitle;
             document.getElementById('hero-card-phone').textContent = formatPhoneDisplay(s.waNumber);
+            const grpSub = document.getElementById('hero-card-group-sub');
+            if (grpSub) grpSub.textContent = /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]{8,}/.test(String(s.waGroup || '').trim()) ? 'Únete a la comunidad' : 'Próximamente';
 
             const logoHtml = s.logoDataUrl
                 ? `<img src="${s.logoDataUrl}" alt="${escapeHtml(s.brandName)}" class="w-full h-full object-cover">`
