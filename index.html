@@ -2185,9 +2185,9 @@
                 const photos = (b.photos && b.photos.length) ? b.photos : [FB];
                 const url = (b.videoUrl || '').trim();
                 const media = (url && isDirectVideoFile(url))
-                    ? `<video src="${escapeHtml(url)}" poster="${escapeHtml(photos[0])}" controls playsinline preload="${i === 0 ? 'metadata' : 'none'}" class="w-full aspect-video object-cover bg-black"></video>`
-                    : `<a ${url ? `href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer"` : ''} class="relative block aspect-video bg-abyss overflow-hidden">
-                           <img src="${escapeHtml(photos[0])}" onerror="this.src='${FB}'" alt="${escapeHtml(b.title)}" class="w-full h-full object-cover">
+                    ? `<video src="${escapeHtml(url)}" poster="${escapeHtml(photos[0])}" controls playsinline preload="${i === 0 ? 'metadata' : 'none'}" class="block w-full h-auto min-h-[220px] max-h-[75vh] object-contain bg-black"></video>`
+                    : `<a ${url ? `href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer"` : ''} class="relative block aspect-video bg-black overflow-hidden">
+                           <img src="${escapeHtml(photos[0])}" onerror="this.src='${FB}'" alt="${escapeHtml(b.title)}" class="w-full h-full object-contain">
                            ${url ? '<span class="absolute inset-0 flex items-center justify-center"><span class="px-4 py-2 rounded-xl bg-abyss/90 border border-aquaBright text-aquaBright text-xs font-extrabold">▶ Ver Video en TikTok</span></span>' : ''}
                        </a>`;
                 return `<div class="aw-vid-slide ${i === window.__awVidIdx ? '' : 'hidden'}">
