@@ -227,7 +227,7 @@
                 <div class="lg:col-span-7 space-y-6">
                     <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-abyss/80 backdrop-blur-md border border-aquaElectric/50 text-aquaBright text-xs font-bold shadow-lg">
                         <span class="w-2 h-2 rounded-full bg-plantGreen animate-pulse"></span>
-                        <span>Peces de Agua Dulce • Marinos • Rarezas • Plantas • Peceras</span>
+                        <span>Peces de Agua Dulce • Marinos • Rarezas • Plantas • Muebles</span>
                     </div>
 
                     <h1 id="hero-main-title" class="text-4xl sm:text-5xl lg:text-6xl font-black text-white leading-[1.08] tracking-tight drop-shadow-[0_4px_18px_rgba(0,0,0,0.85)]">
@@ -2650,13 +2650,28 @@
 
         function getUnitLitersEstimate(item) {
             if (item.role !== 'species') return 0;
-            const txt = `${item.prodName} ${item.lineName}`.toLowerCase();
+            const full = `${item.prodName} ${item.lineName}`.toLowerCase();
+            const txt = full.replace(/\([^)]*\)/g, ' '); // ignora lo que va entre paréntesis (ej. "mix (…grandecitos…)")
+
+            // Factor por tamaño: un ejemplar adulto ocupa mucho más volumen que uno chico
+            let size = 1;
+            if (/adult|grande\b|\bxl\b|large|gigante|\bl\b/.test(txt)) size = 1.8;
+            else if (/grandecit/.test(txt)) size = 1.2;
+            else if (/mediano|medium|\bm\b/.test(txt)) size = 1;
+            else if (/chic[oa]|peque|baby|juvenil|alev[ií]n|\bs\b|mini/.test(txt)) size = 0.6;
+
+            // Especies grandes aunque sean "pacíficas": litros por ejemplar de tamaño mediano
+            if (/escalar|angel/.test(txt)) return Math.max(8, Math.round(20 * size));
+            if (/disco|discus/.test(txt)) return Math.max(25, Math.round(50 * size));
+            if (/goldfish|oro\b|koi|carassius|cometa/.test(txt)) return Math.max(20, Math.round(40 * size));
+            if (/pleco|hypostomus|panaque/.test(txt)) return Math.max(20, Math.round(40 * size));
+
             if (item.compat === 'predator') return 60;
-            if (item.compat === 'marine') return /coral|zoanthus|frag/.test(txt) ? 10 : 30;
-            if (item.compat === 'semi') return 25;
+            if (item.compat === 'marine') return /coral|zoanthus|frag/.test(full) ? 10 : 30;
+            if (item.compat === 'semi') return Math.max(12, Math.round(25 * size));
             if (item.compat === 'solitary') return 15;
             if (item.compat === 'shrimp') return 3;
-            return /pack|cardumen|x\s*6/.test(txt) ? 15 : 10;
+            return /pack|cardumen|x\s*6/.test(full) ? 15 : 10;
         }
 
         function getCompatBadge(compat) {
@@ -2675,7 +2690,7 @@
             const items = [];
             (appData.products || []).forEach(prod => {
                 if (prod.builderRole === 'none') return;
-                const minTank = parseMinTankLiters(prod.specs && prod.specs.minTank);
+                const specMinTank = parseMinTankLiters(prod.specs && prod.specs.minTank);
                 (prod.lines || []).forEach(line => {
                     if (line.location !== 'En Tienda' || line.status === 'Agotado') return;
                     const role = inferBuilderRole(prod, line);
@@ -2693,7 +2708,12 @@
                         price: Number(line.price) || 0,
                         role,
                         compat,
-                        minTank,
+                        minTank: (() => { const m = `${prod.name || ''} ${line.name || ''}`.match(/(\d{2,4})\s*(?:l|lt|lts|litros?)\b/i); return m ? parseInt(m[1], 10) : specMinTank; })(),
+                        minTankText: String((prod.specs && prod.specs.minTank) || ''),
+                        temp: parseNumRange(prod.specs && prod.specs.temp, 5, 35),
+                        ph: /ph/i.test(String((prod.specs && prod.specs.param) || '')) ? parseNumRange(prod.specs.param, 4, 10) : null,
+                        dwarf: /enan/i.test(`${prod.category || ''} ${prod.name || ''}`),
+                        coldwater: /goldfish|koi|carassius|cometa|pez\s+de\s+oro/i.test(`${prod.name || ''} ${prod.category || ''}`),
                         status: line.status || 'Disponible'
                     };
                     entry.unitLiters = getUnitLitersEstimate(entry);
@@ -2849,6 +2869,95 @@
             return selected;
         }
 
+        // Litraje según lo que el dueño declara en cada producto ("Pecera Mínima" = litros para 1 ejemplar,
+        // o para el cardumen estándar si la especie debe ir en grupo). Se puede forzar en el nombre: "Gurami enano 40L".
+        function parseNumRange(text, lo, hi) {
+            const nums = (String(text || '').match(/\d+(?:[.,]\d+)?/g) || []).map(n => parseFloat(n.replace(',', '.'))).filter(n => n >= lo && n <= hi);
+            if (!nums.length) return null;
+            const b = nums.length > 1 ? nums[1] : nums[0];
+            return [Math.min(nums[0], b), Math.max(nums[0], b)];
+        }
+
+        // Compatibilidad leyendo la ficha (temperatura, pH, litraje) y la familia de cada producto
+        function evaluateSpeciesCompat(sp) {
+            const out = [];
+            const fish = sp.filter(it => it.compat !== 'marine');
+            const seen = new Map();
+            fish.forEach(it => { if (!seen.has(it.prodId)) seen.set(it.prodId, it); });
+            const prods = [...seen.values()];
+            const nm = (it) => escapeHtml(it.prodName);
+            const overlap = (a, b) => (a && b) ? Math.min(a[1], b[1]) - Math.max(a[0], b[0]) : null;
+            const push = (level, text) => { if (out.length < 6) out.push({ level, text }); };
+
+            for (let i = 0; i < prods.length; i++) {
+                for (let j = i + 1; j < prods.length; j++) {
+                    const a = prods[i], b = prods[j];
+                    const t = overlap(a.temp, b.temp);
+                    if (t !== null && t < 0) push('danger', `⛔ Temperaturas incompatibles: ${nm(a)} (${a.temp[0]}–${a.temp[1]}°C) y ${nm(b)} (${b.temp[0]}–${b.temp[1]}°C) no pueden vivir juntos.`);
+                    else if (t !== null && t < 2) push('warn', `⚠️ ${nm(a)} y ${nm(b)} casi no comparten temperatura (${a.temp[0]}–${a.temp[1]}°C vs ${b.temp[0]}–${b.temp[1]}°C).`);
+                    else if (t === null && a.coldwater !== b.coldwater) push('danger', `⛔ Agua fría con tropicales: ${nm(a.coldwater ? a : b)} (goldfish/koi) necesita agua fría y no debe ir con peces tropicales.`);
+                    const ph = overlap(a.ph, b.ph);
+                    if (ph !== null && ph < -0.8) push('danger', `⛔ pH incompatible: ${nm(a)} (${a.ph[0]}–${a.ph[1]}) y ${nm(b)} (${b.ph[0]}–${b.ph[1]}).`);
+                    else if (ph !== null && ph < 0) push('warn', `⚠️ ${nm(a)} y ${nm(b)} tienen rangos de pH que no coinciden.`);
+                }
+            }
+
+            const preds = prods.filter(it => it.compat === 'predator');
+            const others = prods.filter(it => it.compat !== 'predator');
+            // Depredadores / territoriales: solo con otros grandes de su tamaño
+            preds.forEach(pr => {
+                const bad = others.filter(o => o.compat === 'semi' || o.compat === 'solitary');
+                if (bad.length) push('danger', `⛔ ${nm(pr)} es territorial/depredador y solo debe convivir con peces grandes de su tamaño. No lo mezcles con ${bad.map(nm).join(', ')}.`);
+            });
+            for (let i = 0; i < preds.length; i++) for (let j = i + 1; j < preds.length; j++) {
+                const a = preds[i], b = preds[j];
+                if (a.minTank > 0 && b.minTank > 0 && Math.max(a.minTank, b.minTank) >= 2.5 * Math.min(a.minTank, b.minTank)) {
+                    push('warn', `⚠️ ${nm(a)} y ${nm(b)} son depredadores de tamaños muy distintos: el grande puede atacar o comerse al más chico.`);
+                }
+            }
+            // Pez grande vs pez pequeño según el litraje declarado en la ficha
+            prods.filter(it => it.compat === 'semi' && it.minTank > 0).forEach(big => {
+                prods.filter(o => ['peaceful', 'shrimp', 'solitary'].includes(o.compat) && o.minTank > 0 && big.minTank >= 3 * o.minTank).forEach(small => {
+                    push('danger', `⛔ ${nm(big)} (ficha: ${big.minTank} L) es mucho más grande que ${nm(small)} (${small.minTank} L) y podría comérselo.`);
+                });
+            });
+            // Ciclidos enanos (familia con "enano" en el nombre)
+            const dwarfs = prods.filter(it => it.dwarf);
+            const bigCich = prods.filter(it => it.compat === 'semi' && !it.dwarf);
+            if (dwarfs.length && bigCich.length) push('warn', `⚠️ Los cíclidos enanos (${dwarfs.map(nm).join(', ')}) son tímidos y pierden territorio con cíclidos medianos/grandes como ${bigCich.map(nm).join(', ')}.`);
+            // Betta con otros peces
+            const bettas = prods.filter(it => it.compat === 'solitary');
+            const fishOthers = prods.filter(it => ['peaceful', 'semi'].includes(it.compat) && !bettas.includes(it));
+            if (bettas.length && fishOthers.length) push('warn', `⚠️ ${bettas.map(nm).join(', ')} (solitario) se acosa con peces de colas largas o activos como ${fishOthers.map(nm).join(', ')}. Lo ideal es dejarlo solo.`);
+            return out;
+        }
+
+        function computeSpeciesLiters(selected) {
+            const groups = new Map();
+            selected.filter(it => it.role === 'species').forEach(it => {
+                const M = it.minTank || 0;
+                const key = `${it.prodId}::${M}`;
+                if (!groups.has(key)) groups.set(key, { M, fish: 0, school: false, S: 6, fallback: 0 });
+                const g = groups.get(key);
+                const nameTxt = `${it.prodName} ${it.lineName}`;
+                const pack = /pack|cardumen|\bx\s*\d+/i.test(it.lineName);
+                const school = /cardumen|grupo|pack|manada|colonia|\bx\s*\d+/i.test(`${nameTxt} ${it.minTankText}`);
+                const sm = String(it.lineName).match(/\bx\s*(\d+)/i);
+                const S = sm ? Math.max(2, parseInt(sm[1], 10)) : 6;
+                if (school) { g.school = true; g.S = S; }
+                g.fish += pack ? it.qty * S : it.qty;
+                g.fallback += (it.unitLiters || 10) * it.qty;
+            });
+            const required = [];
+            groups.forEach(g => {
+                if (g.M <= 0) { required.push(g.fallback); return; } // sin litraje declarado: estimación por tamaño
+                if (g.school) required.push(g.M + Math.max(0, g.fish - g.S) * (g.M / g.S) * 0.5);
+                else required.push(g.M + Math.max(0, g.fish - 1) * g.M * 0.2);
+            });
+            required.sort((x, y) => y - x);
+            return required.reduce((acc, r, i) => acc + (i === 0 ? r : r * 0.6), 0);
+        }
+
         function computeBuilderSummary() {
             const modeCfg = BUILDER_MODES[builderState.mode] || BUILDER_MODES.community;
             const selected = getSelectedBuilderItems();
@@ -2867,7 +2976,7 @@
             });
 
             const rawLiters = selected.some(it => it.role === 'species')
-                ? Math.max(modeCfg.baseLiters, maxDeclaredMinTank, modeCfg.baseLiters + Math.max(0, speciesExtraLiters - (maxDeclaredMinTank > 0 ? 15 : 0)))
+                ? Math.max(modeCfg.baseLiters, computeSpeciesLiters(selected))
                 : modeCfg.baseLiters;
             const liters = Math.ceil(rawLiters / 5) * 5;
 
@@ -2905,6 +3014,7 @@
             const distinctSpecies = new Set(speciesSel.map(it => `${it.prodId}::${it.lineName}`)).size;
 
             const alerts = [];
+            try { alerts.push(...evaluateSpeciesCompat(speciesSel)); } catch (e) { console.error('Compat', e); }
             if (hasMarine && hasFresh) {
                 alerts.push({ level: 'danger', text: '⛔ Incompatible: Mezclaste especies de agua salada (marinas) con especies de agua dulce.' });
             }
