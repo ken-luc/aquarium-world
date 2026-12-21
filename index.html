@@ -105,6 +105,21 @@
             cursor: grabbing;
         }
     </style>
+    <style>
+        /* ===== AJUSTES MÓVIL: evita desbordamiento horizontal ===== */
+        html { max-width: 100%; overflow-x: hidden; scroll-padding-top: 6rem; -webkit-text-size-adjust: 100%; }
+        body { max-width: 100%; overflow-x: hidden; overflow-x: clip; position: relative; }
+        .grid > *, .flex > * { min-width: 0; }
+        input, select, textarea { max-width: 100%; min-width: 0; }
+        img, video, canvas { max-width: 100%; }
+        #admin-panel-modal, #fp-cart-modal, #product-modal { overflow-x: hidden; max-width: 100vw; }
+        #admin-panel-modal pre, #admin-panel-modal table { max-width: 100%; overflow-x: auto; display: block; }
+        header, #aw-festive-bar { max-width: 100vw; }
+        @media (max-width: 639px) {
+            .p-6 { padding: 1rem; }
+            #toast-container { left: 1rem; right: 1rem; align-items: stretch; }
+        }
+    </style>
 </head>
 <body class="bg-abyss text-slate-100 antialiased selection:bg-aquaElectric/30 selection:text-aquaBright">
 
@@ -115,18 +130,18 @@
          1. BARRA SUPERIOR (ENCABEZADO LIMPIO Y DIRECTO)
     ===================================================================== -->
     <header class="sticky top-0 z-50 bg-[#04070d]/92 backdrop-blur-xl border-b border-abyssBorder">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
             
             <!-- Logo Circular + Nombre -->
-            <a href="#inicio" class="flex items-center gap-3.5 shrink-0 group">
-                <div id="header-logo-box" class="w-12 h-12 rounded-full border-2 border-aquaElectric/70 bg-black flex items-center justify-center overflow-hidden shadow-lg shadow-aquaElectric/15 group-hover:border-aquaBright transition-all">
+            <a href="#inicio" class="flex items-center gap-2.5 sm:gap-3.5 min-w-0 flex-1 xl:flex-none group">
+                <div id="header-logo-box" class="w-10 h-10 sm:w-12 sm:h-12 shrink-0 rounded-full border-2 border-aquaElectric/70 bg-black flex items-center justify-center overflow-hidden shadow-lg shadow-aquaElectric/15 group-hover:border-aquaBright transition-all">
                     <span class="font-brand font-black text-base tracking-tight text-white">AW</span>
                 </div>
-                <div class="flex flex-col">
-                    <span id="header-brand-title" class="font-brand text-xl sm:text-2xl font-black tracking-tight text-white leading-none uppercase">
+                <div class="flex flex-col min-w-0">
+                    <span id="header-brand-title" class="block truncate font-brand text-[15px] min-[400px]:text-lg sm:text-2xl font-black tracking-tight text-white leading-none uppercase">
                         AQUARIUM <span class="text-aquaBright">WORLD</span>
                     </span>
-                    <span id="header-brand-subtitle" class="text-[11px] font-semibold text-aquaBright/90 mt-1">
+                    <span id="header-brand-subtitle" class="block truncate text-[10px] sm:text-[11px] font-semibold text-aquaBright/90 mt-1">
                         Especialistas en acuariofilia
                     </span>
                 </div>
@@ -144,7 +159,7 @@
             </nav>
 
             <!-- Botones de Acción -->
-            <div class="flex items-center gap-2.5 shrink-0">
+            <div class="flex items-center gap-2 sm:gap-2.5 shrink-0">
                 <button onclick="openDirectWhatsApp('Hola AQUARIUM WORLD, quisiera consultar por los peces y productos disponibles en tienda.')" 
                     class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-xl bg-plantGreen/15 hover:bg-plantGreen/25 text-plantGreen border border-plantGreen/40 text-xs font-bold transition-all">
                     <span>💬</span>
@@ -154,7 +169,7 @@
                 <button onclick="openAdminAuth()" 
                     class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2.5 rounded-xl bg-abyssCard hover:bg-abyssElevated text-slate-200 border border-abyssBorder hover:border-aquaElectric/50 text-xs font-bold transition-all">
                     <span>🔐</span>
-                    <span>Panel Dueños</span>
+                    <span class="hidden sm:inline">Panel Dueños</span>
                 </button>
 
                 <button id="mobile-menu-btn" onclick="toggleMobileMenu()" aria-label="Menú"
@@ -324,7 +339,7 @@
                             class="px-4 py-2.5 rounded-xl bg-abyss border border-abyssBorder text-sm text-slate-200 focus:outline-none focus:border-aquaElectric">
                             <option value="all">📍 Toda disponibilidad</option>
                             <option value="En Tienda">🏪 En Tienda (Motupe)</option>
-                            <option value="En Almacén">📦 En Stock / Reserva</option>
+                            <option value="En Stock">📦 En Stock / Reserva</option>
                             <option value="A Pedido">✈️ A Pedido</option>
                         </select>
                     </div>
@@ -2211,7 +2226,7 @@
                 const cls = active
                     ? 'px-3.5 py-2.5 rounded-xl border border-aquaElectric bg-aquaElectric text-abyss text-xs font-extrabold text-center transition-all'
                     : 'px-3.5 py-2.5 rounded-xl border border-abyssBorder bg-abyss hover:border-aquaElectric/50 text-slate-300 text-xs font-bold text-center transition-all';
-                return `<button onclick="setEnvFilter('${escapeHtml(grp.id)}')" data-env="${escapeHtml(grp.id)}" class="${cls}">${escapeHtml(grp.emoji || '🐠')} ${escapeHtml(grp.name)}</button>`;
+                return `<button onclick="setEnvFilter('${escJs(grp.id)}')" data-env="${escapeHtml(grp.id)}" class="${cls}">${escapeHtml(grp.emoji || '🐠')} ${escapeHtml(grp.name)}</button>`;
             }).join('');
 
             container.innerHTML = html;
@@ -2249,7 +2264,7 @@
                 const cls = active
                     ? 'px-3.5 py-1.5 rounded-full bg-plantGreen text-abyss text-xs font-extrabold'
                     : 'px-3.5 py-1.5 rounded-full bg-abyss text-slate-300 border border-abyssBorder hover:border-plantGreen/50 text-xs font-semibold';
-                return `<button onclick="setCategoryFilter('${escapeHtml(fam.name)}')" class="${cls}">${escapeHtml(fam.name)}</button>`;
+                return `<button onclick="setCategoryFilter('${escJs(fam.name)}')" class="${cls}">${escapeHtml(fam.name)}</button>`;
             }).join('');
             container.innerHTML = html;
         }
@@ -2295,7 +2310,7 @@
                             <div class="font-bold text-slate-100 truncate">${escapeHtml(line.name)}</div>
                             <div class="flex items-center gap-1.5 mt-1">
                                 <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${getStatusBadgeClass(line.status)}">${escapeHtml(line.status)}</span>
-                                <span class="text-[10px] text-slate-400">${line.location === 'En Tienda' ? '🏪 En Tienda' : line.location === 'En Almacén' ? '📦 En Stock' : '✈️ A Pedido'}</span>
+                                <span class="text-[10px] text-slate-400">${line.location === 'En Tienda' ? '🏪 En Tienda' : (line.location === 'En Almacén' || line.location === 'En Stock') ? '📦 En Stock' : line.location === 'Agotado' ? '⛔ Agotado' : '✈️ A Pedido'}</span>
                             </div>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
@@ -2491,7 +2506,7 @@
             const prodText = `${prod.name || ''} ${cat} ${env} ${line.name || ''}`.toLowerCase();
 
             // Mantenimiento y accesorios
-            if (/(im[aá]n|limpiavidrios|raspador|\bred\b|\bredes\b|tijera|pinza|sif[oó]n|manguera|term[oó]metro|cepillo|paridera|ventosa|v[aá]lvula|malla\s+de\s+red|kit\s+de\s+limpieza|accesorio)/.test(prodText)) {
+            if (/(im[aá]n|limpiavidrios|raspador|\bred\s+de\s+(?:pesca|mano|nylon)\b|\bredes\b|tijera|pinza|sif[oó]n|manguera|term[oó]metro|cepillo|paridera|ventosa|v[aá]lvula|malla\s+de\s+red|kit\s+de\s+limpieza|accesorio)/.test(prodText)) {
                 return 'maint';
             }
             // Alimentos
@@ -5103,6 +5118,62 @@
             }
         }
 
+        // ---- Subidas a Cloudinary (restauradas) ----
+        function __awPasteImage(event, cb) {
+            const items = (event.clipboardData || {}).items || [];
+            for (const it of items) if (it.type.indexOf('image') !== -1) { event.preventDefault(); cb(it.getAsFile()); return true; }
+            return false;
+        }
+        async function handleBannerVideoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const st = document.getElementById('banner-video-status');
+            if (!/^video\//.test(file.type) && !/\.(mp4|webm|mov)$/i.test(file.name)) {
+                st.innerHTML = '<span class="text-rose-400 font-bold">⚠️ Formato no válido. Usa .mp4, .webm o .mov</span>';
+                event.target.value = ''; return;
+            }
+            const mb = (file.size / 1048576).toFixed(1);
+            const msg = (p) => `<span class="text-aquaBright font-bold">⏳ Subiendo video… ${p}% (${mb} MB). No cierres esta ventana.</span>`;
+            st.innerHTML = msg(0);
+            try {
+                const url = await cloudinaryUpload(file, 'video', (p) => { st.innerHTML = msg(p); });
+                document.getElementById('banner-video-url-input').value = url;
+                st.innerHTML = `<span class="text-plantGreen font-bold">✓ Video subido (${escapeHtml(file.name)} — ${mb} MB)</span>`;
+                showToast('🎬 Video subido. Pulsa Publicar.', 'success');
+            } catch (err) {
+                st.innerHTML = `<span class="text-rose-400 font-bold">⚠️ Falló la subida: ${escapeHtml(err.message)}</span>`;
+            }
+            event.target.value = '';
+        }
+        async function handleBannerPhotosUpload(event) {
+            for (const f of Array.from(event.target.files || [])) {
+                const u = await processAndUploadImage(f, 900, 600);
+                if (u) { tempBannerPhotos.push(u); renderBannerPhotosPreview(); }
+            }
+            event.target.value = '';
+        }
+        function handleBannerPhotoPaste(event) {
+            __awPasteImage(event, async (f) => {
+                const u = await processAndUploadImage(f, 900, 600);
+                if (u) { tempBannerPhotos.push(u); renderBannerPhotosPreview(); }
+            });
+        }
+        async function __awSetLogo(f) {
+            const u = await processAndUploadImage(f, 400, 400);
+            if (u) { appData.settings.logoDataUrl = u; renderAdminLogoPreview(); showToast('✅ Logo listo. Pulsa Guardar Cambios.', 'success'); }
+        }
+        async function handleLogoUpload(event) { const f = event.target.files[0]; if (f) await __awSetLogo(f); event.target.value = ''; }
+        function handleLogoPaste(event) { __awPasteImage(event, __awSetLogo); }
+        async function __awSetHero(f) {
+            const u = await processAndUploadImage(f, 1600, 900);
+            if (u) {
+                document.getElementById('cfg-hero-bg-url').value = u;
+                document.getElementById('cfg-hero-bg-preview').src = u;
+            }
+        }
+        async function handleHeroBgUpload(event) { const f = event.target.files[0]; if (f) await __awSetHero(f); event.target.value = ''; }
+        function handleHeroBgPaste(event) { __awPasteImage(event, __awSetHero); }
+
         async function handleImageUpload(event, inputId, previewId) {
             const file = event.target.files[0];
             if (!file) return;
@@ -5509,7 +5580,7 @@
     function loadCfg() { return { ...DEFAULT_CFG, wrapIds: {} }; }
 
     function saveCfg() {
-        if (window.__awCloud) window.__awCloud.saveFestive(cfg).catch(() => {});
+        if (window.__awCloud) window.__awCloud.saveFestive(cfg).catch(() => { if (typeof showToast === 'function') showToast('⚠️ No se pudo guardar el modo festivo en la nube.', 'error'); });
     }
 
     window.__awFestiveRemote = function(p) {
@@ -5542,11 +5613,15 @@
             ${isFestive ? `
             #aw-festive-bar {
                 background: ${t.barBg};
+                width: 100%;
+                box-sizing: border-box;
                 border-bottom: 1px solid ${t.barBorder};
                 color: #fef3c7;
                 font-size: 12px;
                 font-weight: 700;
-                padding: 12px 36px 8px 14px;
+                padding: 16px 38px 10px 38px;
+                line-height: 1.35;
+                overflow-wrap: anywhere;
                 text-align: center;
                 position: relative;
                 z-index: 55;
@@ -6092,7 +6167,7 @@
             wrapAllCb.checked = !!cfg.wrapAll;
             heroCb.checked = !!cfg.useFestiveHero;
             const heroRow = document.createElement('div');
-            heroRow.className = 'sm:col-span-2 p-3 rounded-2xl bg-abyss border border-abyssBorder space-y-2';
+            heroRow.className = 'sm:col-span-2 lg:col-span-3 p-3 rounded-2xl bg-abyss border border-abyssBorder space-y-2';
             heroRow.innerHTML = `<div class="text-xs font-bold text-slate-200">🎄 Foto de portada navideña (sube, pega URL o Ctrl+V)</div>
                 <div class="flex gap-2">
                     <input type="text" id="aw-cfg-festive-hero-url" placeholder="Vacío = usa navidad-acuario.jpg" class="flex-1 min-w-0 px-3 py-2 rounded-xl bg-abyssCard border border-abyssBorder text-xs text-white">
