@@ -119,6 +119,18 @@
             .p-6 { padding: 1rem; }
             #toast-container { left: 1rem; right: 1rem; align-items: stretch; }
         }
+        /* ===== Promociones navideñas: marco de bastón de caramelo ===== */
+        #nov-promos.aw-candy article.aw-promo-card {
+            position: relative;
+            border: 5px solid transparent !important;
+            border-radius: 1.5rem;
+            background: linear-gradient(#0a101d, #0a101d) padding-box, repeating-linear-gradient(45deg, #dc2626 0 11px, #f8fafc 11px 22px) border-box !important;
+            box-shadow: 0 0 22px rgba(220, 38, 38, 0.28), 0 8px 20px rgba(0, 0, 0, 0.4);
+        }
+        #nov-promos.aw-candy article.aw-promo-card::after {
+            content: '🎄'; position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
+            font-size: 20px; z-index: 3; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.6));
+        }
     </style>
 </head>
 <body class="bg-abyss text-slate-100 antialiased selection:bg-aquaElectric/30 selection:text-aquaBright">
@@ -310,7 +322,7 @@
                 </p>
             </div>
 
-            <div id="banners-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div id="banners-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
                 <!-- Renderizado dinámico -->
             </div>
         </div>
@@ -1161,7 +1173,17 @@
                     </div>
                     <input type="hidden" id="edit-banner-id">
 
-                    <label class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-aquaElectric/10 border border-aquaElectric/40 cursor-pointer">
+                    <div class="space-y-2">
+                        <div class="text-xs font-bold text-slate-300">¿Qué vas a publicar?</div>
+                        <input type="hidden" id="banner-type-input" value="promo">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="banner-type-btn-video" onclick="setBannerType('video')" class="py-3 rounded-xl border text-sm font-extrabold transition-all">🎬 Video</button>
+                            <button type="button" id="banner-type-btn-promo" onclick="setBannerType('promo')" class="py-3 rounded-xl border text-sm font-extrabold transition-all">🏷️ Promoción (foto)</button>
+                        </div>
+                        <p id="banner-type-help" class="text-[11px] text-slate-400"></p>
+                    </div>
+
+                    <label id="banner-exclusive-block" class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-aquaElectric/10 border border-aquaElectric/40 cursor-pointer">
                         <div>
                             <div class="text-xs sm:text-sm font-extrabold text-aquaBright">✨ Activar Marco Brillante (Lote Exclusivo / Primero en Perú)</div>
                             <div class="text-[11px] text-slate-300 mt-0.5">Hace que esta publicación salga en tamaño grande con borde luminoso azul cian animado.</div>
@@ -1188,7 +1210,7 @@
                             class="w-full px-3.5 py-2 rounded-xl bg-abyss border border-abyssBorder text-sm text-white"></textarea>
                     </div>
 
-                    <div class="p-4 rounded-2xl bg-abyss border border-plantGreen/35 space-y-2.5">
+                    <div id="banner-video-block" class="p-4 rounded-2xl bg-abyss border border-plantGreen/35 space-y-2.5">
                         <div class="flex items-center justify-between">
                             <label class="text-xs font-bold text-plantGreen">🎬 Video del Lote (MP4 del celular/WhatsApp o enlace de TikTok)</label>
                             <button type="button" onclick="clearBannerVideo()" class="text-[11px] text-slate-400 hover:text-rose-300 underline">Quitar video</button>
@@ -1205,7 +1227,7 @@
                     </div>
 
                     <div class="space-y-2">
-                        <label class="block text-xs font-bold text-slate-300">Fotos del Anuncio / Portada del Video (puedes subir varias)</label>
+                        <label id="banner-photos-label" class="block text-xs font-bold text-slate-300">Fotos de la promoción (puedes subir varias)</label>
                         <div class="flex gap-2">
                             <input type="text" id="banner-new-photo-input" placeholder="Pega URL o Ctrl+V"
                                 onpaste="handleBannerPhotoPaste(event)"
@@ -2110,100 +2132,119 @@
             `;
         }
 
+        // ---- Tipo de publicación: video o promoción ----
+        function bannerType(b) {
+            if (b && (b.type === 'video' || b.type === 'promo')) return b.type;
+            return isDirectVideoFile((b && b.videoUrl) || '') ? 'video' : 'promo';
+        }
+        function setBannerType(t) {
+            t = t === 'video' ? 'video' : 'promo';
+            const inp = document.getElementById('banner-type-input'); if (!inp) return;
+            inp.value = t;
+            const on = 'bg-aquaElectric text-abyss border-aquaBright', off = 'bg-abyss text-slate-300 border-abyssBorder hover:border-aquaElectric/50';
+            [['video', 'banner-type-btn-video'], ['promo', 'banner-type-btn-promo']].forEach(([k, id]) => {
+                const b = document.getElementById(id); if (!b) return;
+                b.className = 'py-3 rounded-xl border text-sm font-extrabold transition-all ' + (k === t ? on : off);
+            });
+            const vb = document.getElementById('banner-video-block'), ex = document.getElementById('banner-exclusive-block'), pl = document.getElementById('banner-photos-label'), hp = document.getElementById('banner-type-help');
+            if (vb) vb.classList.toggle('hidden', t !== 'video');
+            if (ex) ex.classList.toggle('hidden', t === 'video');
+            if (pl) pl.textContent = t === 'video' ? 'Portada del video (opcional)' : 'Fotos de la promoción (puedes subir varias)';
+            if (hp) hp.textContent = t === 'video' ? 'Saldrá en la columna izquierda "Videos". Si subes varios, el cliente los verá uno por uno con flechas.' : 'Saldrá en la columna derecha "Promociones", con su foto y botón de WhatsApp.';
+        }
+
+        // ---- Carrusel de videos ----
+        window.__awVidIdx = 0;
+        function awVideoSet(i) {
+            const slides = document.querySelectorAll('#nov-videos .aw-vid-slide');
+            if (!slides.length) return;
+            const n = slides.length;
+            window.__awVidIdx = ((i % n) + n) % n;
+            slides.forEach((s, k) => {
+                s.classList.toggle('hidden', k !== window.__awVidIdx);
+                if (k !== window.__awVidIdx) s.querySelectorAll('video').forEach(v => v.pause());
+            });
+            document.querySelectorAll('#nov-videos .aw-vid-dot').forEach((d, k) => d.classList.toggle('bg-aquaBright', k === window.__awVidIdx));
+            const c = document.getElementById('aw-vid-counter'); if (c) c.textContent = `Video ${window.__awVidIdx + 1} de ${n}`;
+        }
+        function awVideoGo(d) { awVideoSet((window.__awVidIdx || 0) + d); }
+
         function renderBanners() {
             const container = document.getElementById('banners-grid');
-            if (!appData.banners.length) {
-                container.innerHTML = `<div class="col-span-full text-center py-10 text-slate-400 bg-abyssCard border border-abyssBorder rounded-3xl">No hay novedades publicadas por el momento.</div>`;
-                return;
-            }
+            if (!container) return;
+            const FB = 'https://placehold.co/800x450/0a101d/38bdf8?text=AQUARIUM+WORLD';
+            const all = appData.banners || [];
+            const videos = all.filter(b => bannerType(b) === 'video');
+            const promos = all.filter(b => bannerType(b) === 'promo');
+            const wa = (txt) => `openDirectWhatsApp('Hola ${escJs(appData.settings.brandName)}, ${txt}')`;
+            const waBtn = (txt, cls) => `<button onclick="${wa(txt)}" class="${cls}">💬 Consultar por WhatsApp</button>`;
 
-            container.innerHTML = appData.banners.map(b => {
-                const photos = (b.photos && b.photos.length) ? b.photos : ['https://placehold.co/800x450/0a101d/38bdf8?text=AQUARIUM+WORLD'];
-                const mainPhoto = photos[0];
-                const isExclusive = !!b.isExclusive;
-                const videoUrl = (b.videoUrl || '').trim();
-                const galleryHtml = renderBannerPhotosStrip(photos, b.title);
-                const photoCountBadge = photos.length > 1
-                    ? `<span class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-abyss/90 border border-aquaElectric/40 text-slate-100 text-[10px] font-mono font-bold pointer-events-none">📷 ${photos.length}</span>`
-                    : '';
-
-                if (isExclusive) {
-                    const mediaContent = (videoUrl && isDirectVideoFile(videoUrl))
-                        ? `<video src="${escapeHtml(videoUrl)}" poster="${escapeHtml(mainPhoto)}" controls playsinline preload="metadata" class="w-full h-64 sm:h-full min-h-[260px] object-cover bg-black"></video>`
-                        : `<div class="relative w-full h-64 sm:h-full min-h-[260px] bg-abyss cursor-zoom-in group overflow-hidden" onclick="openLightbox('${escJs(mainPhoto)}', '${escJs(b.title)}')">
-                               <img src="${escapeHtml(mainPhoto)}" onerror="this.src='https://placehold.co/800x450/0a101d/38bdf8?text=AQUARIUM+WORLD'" alt="${escapeHtml(b.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
-                               ${videoUrl ? `
-                                   <a href="${escapeHtml(videoUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()"
-                                      class="absolute bottom-4 left-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-abyss/90 hover:bg-aquaElectric text-aquaBright hover:text-abyss border border-aquaBright text-xs font-extrabold shadow-lg transition-all">
-                                       <span>▶</span> Ver Video en TikTok
-                                   </a>` : ''}
-                           </div>`;
-
-                    return `
-                    <article class="exclusive-aqua-frame lg:col-span-2">
-                        <div class="bg-gradient-to-br from-[#0a1426] to-[#060b14] rounded-[1.15rem] overflow-hidden grid grid-cols-1 md:grid-cols-12">
-                            <div class="md:col-span-6 relative">
-                                ${mediaContent}
-                                <span class="absolute top-3.5 left-3.5 px-3 py-1 rounded-full bg-aquaElectric text-abyss text-xs font-extrabold shadow-lg pointer-events-none">
-                                    ${escapeHtml(b.badge)}
-                                </span>
-                                ${photoCountBadge}
-                            </div>
-                            <div class="md:col-span-6 p-6 sm:p-8 flex flex-col justify-between space-y-5">
-                                <div class="space-y-2.5">
-                                    <div class="inline-flex items-center gap-1.5 text-xs font-extrabold text-aquaBright uppercase tracking-wider">
-                                        <span>✨</span> LOTE DESTACADO EN TIENDA
-                                    </div>
-                                    <h3 class="text-2xl sm:text-3xl font-black text-white leading-tight">${escapeHtml(b.title)}</h3>
-                                    <p class="text-sm text-slate-300 leading-relaxed">${escapeHtml(b.desc)}</p>
-                                    ${galleryHtml}
-                                </div>
-                                <div class="pt-2 flex flex-wrap gap-3">
-                                    <button onclick="openDirectWhatsApp('Hola ${escJs(appData.settings.brandName)}, me interesa el lote destacado: ${escJs(b.title)}')"
-                                        class="flex-1 py-3 px-5 rounded-xl bg-aquaElectric hover:bg-aquaBright text-abyss font-extrabold text-sm transition-all">
-                                        💬 Separar / Consultar por WhatsApp
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </article>`;
-                }
-
-                const normalMedia = (videoUrl && isDirectVideoFile(videoUrl))
-                    ? `<div class="relative h-52 bg-black">
-                           <video src="${escapeHtml(videoUrl)}" poster="${escapeHtml(mainPhoto)}" controls playsinline preload="metadata" class="w-full h-full object-cover"></video>
-                           <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-abyss/90 border border-aquaElectric/40 text-aquaBright text-[11px] font-bold pointer-events-none">${escapeHtml(b.badge)}</span>
-                           ${photoCountBadge}
-                       </div>`
-                    : `<div class="relative h-52 bg-abyss cursor-zoom-in group overflow-hidden" onclick="openLightbox('${escJs(mainPhoto)}', '${escJs(b.title)}')">
-                           <img src="${escapeHtml(mainPhoto)}" onerror="this.src='https://placehold.co/800x450/0a101d/38bdf8?text=AQUARIUM+WORLD'" alt="${escapeHtml(b.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
-                           <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-abyss/90 border border-aquaElectric/40 text-aquaBright text-[11px] font-bold">${escapeHtml(b.badge)}</span>
-                           ${photoCountBadge}
-                           ${videoUrl ? `
-                               <a href="${escapeHtml(videoUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()"
-                                  class="absolute bottom-3 right-3 px-3 py-1.5 rounded-xl bg-abyss/90 hover:bg-aquaElectric text-aquaBright hover:text-abyss border border-aquaElectric/50 text-xs font-bold transition-all">
-                                   ▶ Ver Video
-                               </a>` : ''}
-                       </div>`;
-
-                return `
-                <article class="bg-abyssCard border border-abyssBorder hover:border-aquaElectric/50 rounded-3xl overflow-hidden flex flex-col justify-between transition-all shadow-lg">
-                    <div>
-                        ${normalMedia}
-                        <div class="p-5 space-y-2">
-                            <h3 class="text-xl font-extrabold text-white leading-snug">${escapeHtml(b.title)}</h3>
-                            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${escapeHtml(b.desc)}</p>
-                            ${galleryHtml}
-                        </div>
+            // Columna izquierda: videos con carrusel
+            if (window.__awVidIdx >= videos.length) window.__awVidIdx = 0;
+            const slides = videos.map((b, i) => {
+                const photos = (b.photos && b.photos.length) ? b.photos : [FB];
+                const url = (b.videoUrl || '').trim();
+                const media = (url && isDirectVideoFile(url))
+                    ? `<video src="${escapeHtml(url)}" poster="${escapeHtml(photos[0])}" controls playsinline preload="${i === 0 ? 'metadata' : 'none'}" class="w-full aspect-video object-cover bg-black"></video>`
+                    : `<a ${url ? `href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer"` : ''} class="relative block aspect-video bg-abyss overflow-hidden">
+                           <img src="${escapeHtml(photos[0])}" onerror="this.src='${FB}'" alt="${escapeHtml(b.title)}" class="w-full h-full object-cover">
+                           ${url ? '<span class="absolute inset-0 flex items-center justify-center"><span class="px-4 py-2 rounded-xl bg-abyss/90 border border-aquaBright text-aquaBright text-xs font-extrabold">▶ Ver Video en TikTok</span></span>' : ''}
+                       </a>`;
+                return `<div class="aw-vid-slide ${i === window.__awVidIdx ? '' : 'hidden'}">
+                    <div class="relative rounded-2xl overflow-hidden border border-abyssBorder bg-black">
+                        ${media}
+                        <span class="absolute top-3 left-3 px-3 py-1 rounded-full bg-abyss/90 border border-aquaElectric/40 text-aquaBright text-[11px] font-bold pointer-events-none">${escapeHtml(b.badge)}</span>
                     </div>
-                    <div class="px-5 pb-5">
-                        <button onclick="openDirectWhatsApp('Hola ${escJs(appData.settings.brandName)}, me interesa: ${escJs(b.title)}')"
-                            class="w-full py-2.5 rounded-xl bg-plantGreen/15 hover:bg-plantGreen text-plantGreen hover:text-abyss border border-plantGreen/40 font-bold text-xs transition-all">
-                            💬 Consultar por WhatsApp
-                        </button>
+                    <div class="pt-4 space-y-2">
+                        <h4 class="text-lg font-extrabold text-white leading-snug">${escapeHtml(b.title)}</h4>
+                        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${escapeHtml(b.desc)}</p>
+                        ${waBtn('me interesa lo del video: ' + escJs(b.title), 'w-full py-2.5 rounded-xl bg-plantGreen/15 hover:bg-plantGreen text-plantGreen hover:text-abyss border border-plantGreen/40 font-bold text-xs transition-all')}
                     </div>
-                </article>`;
+                </div>`;
             }).join('');
+            const nav = videos.length > 1 ? `<div class="flex items-center justify-between gap-3 pt-4">
+                    <button onclick="awVideoGo(-1)" aria-label="Video anterior" class="w-10 h-10 rounded-full bg-abyss hover:bg-aquaElectric text-aquaBright hover:text-abyss border border-aquaElectric/40 font-black text-lg transition-colors">‹</button>
+                    <div class="flex flex-col items-center gap-1.5">
+                        <div class="flex gap-1.5">${videos.map((_, k) => `<button onclick="awVideoSet(${k})" aria-label="Video ${k + 1}" class="aw-vid-dot w-2.5 h-2.5 rounded-full border border-aquaElectric/50 ${k === window.__awVidIdx ? 'bg-aquaBright' : ''}"></button>`).join('')}</div>
+                        <span id="aw-vid-counter" class="text-[10px] font-mono text-slate-400">Video ${window.__awVidIdx + 1} de ${videos.length}</span>
+                    </div>
+                    <button onclick="awVideoGo(1)" aria-label="Video siguiente" class="w-10 h-10 rounded-full bg-abyss hover:bg-aquaElectric text-aquaBright hover:text-abyss border border-aquaElectric/40 font-black text-lg transition-colors">›</button>
+                </div>` : '';
+            const left = `<div id="nov-videos" class="min-w-0 space-y-3">
+                <h3 class="text-lg font-extrabold text-white flex items-center gap-2">🎬 Videos</h3>
+                <div class="bg-abyssCard border border-abyssBorder rounded-3xl p-4 shadow-lg">
+                    ${videos.length ? slides + nav : '<div class="text-center py-10 text-sm text-slate-400">Pronto subiremos nuevos videos. 🎥</div>'}
+                </div>
+            </div>`;
+
+            // Columna derecha: promociones
+            const cards = promos.map(b => {
+                const photos = (b.photos && b.photos.length) ? b.photos : [FB];
+                const url = (b.videoUrl || '').trim();
+                const cnt = photos.length > 1 ? `<span class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-abyss/90 border border-aquaElectric/40 text-slate-100 text-[10px] font-mono font-bold pointer-events-none">📷 ${photos.length}</span>` : '';
+                const inner = `<div class="relative h-44 bg-abyss cursor-zoom-in group overflow-hidden" onclick="openLightbox('${escJs(photos[0])}', '${escJs(b.title)}')">
+                        <img src="${escapeHtml(photos[0])}" onerror="this.src='${FB}'" alt="${escapeHtml(b.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <span class="absolute top-3 left-3 px-3 py-1 rounded-full ${b.isExclusive ? 'bg-aquaElectric text-abyss' : 'bg-abyss/90 border border-aquaElectric/40 text-aquaBright'} text-[11px] font-bold pointer-events-none">${escapeHtml(b.badge)}</span>
+                        ${cnt}
+                    </div>
+                    <div class="p-4 space-y-2">
+                        <h4 class="text-base font-extrabold text-white leading-snug">${escapeHtml(b.title)}</h4>
+                        <p class="text-xs text-slate-300 leading-relaxed">${escapeHtml(b.desc)}</p>
+                        ${renderBannerPhotosStrip(photos, b.title)}
+                        ${waBtn('me interesa: ' + escJs(b.title), 'w-full py-2.5 rounded-xl bg-plantGreen/15 hover:bg-plantGreen text-plantGreen hover:text-abyss border border-plantGreen/40 font-bold text-xs transition-all')}
+                    </div>`;
+                if (b.isExclusive) {
+                    return `<article data-bid="${escapeHtml(b.id)}" class="exclusive-aqua-frame sm:col-span-2"><div class="bg-gradient-to-br from-[#0a1426] to-[#060b14] rounded-[1.15rem] overflow-hidden">${inner}</div></article>`;
+                }
+                return `<article data-bid="${escapeHtml(b.id)}" class="aw-promo-card bg-abyssCard border border-abyssBorder hover:border-aquaElectric/50 rounded-3xl overflow-hidden transition-all shadow-lg">${inner}</article>`;
+            }).join('');
+            const right = `<div id="nov-promos" class="min-w-0 space-y-3">
+                <h3 class="text-lg font-extrabold text-white flex items-center gap-2">🏷️ Promociones</h3>
+                ${promos.length ? `<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">${cards}</div>` : '<div class="text-center py-10 text-sm text-slate-400 bg-abyssCard border border-abyssBorder rounded-3xl">No hay promociones por el momento.</div>'}
+            </div>`;
+
+            container.innerHTML = left + right;
+            if (typeof applyGiftWraps === 'function') { try { applyGiftWraps(); } catch (e) {} }
         }
 
         // =====================================================================
@@ -2305,15 +2346,18 @@
                 const isRarityGroup = prod.env === 'Rarezas';
 
                 const linesHtml = lines.map(line => `
-                    <div class="flex items-center justify-between gap-2 py-2 px-3 rounded-xl bg-abyss border border-abyssBorder text-xs">
-                        <div class="min-w-0">
+                    <div class="flex items-center justify-between gap-2 ${line.image ? 'flex-wrap' : ''} py-2 px-3 rounded-xl bg-abyss border border-abyssBorder text-xs">
+                        <div class="flex items-center gap-2.5 min-w-0 flex-1 ${line.image ? 'min-w-[170px]' : ''}">
+                        ${line.image ? `<img src="${escapeHtml(awCld(line.image, AW_THUMB))}" data-lb="${escapeHtml(awCld(line.image, AW_BIG))}" data-cap="${escapeHtml(prod.name + ' — ' + line.name)}" onclick="openLightbox(this.dataset.lb, this.dataset.cap)" loading="lazy" alt="${escapeHtml(line.name)}" class="w-10 h-10 shrink-0 rounded-lg object-cover border border-abyssBorder cursor-zoom-in">` : ''}
+                        <div class="min-w-0 flex-1">
                             <div class="font-bold text-slate-100 truncate">${escapeHtml(line.name)}</div>
                             <div class="flex items-center gap-1.5 mt-1">
                                 <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${getStatusBadgeClass(line.status)}">${escapeHtml(line.status)}</span>
-                                <span class="text-[10px] text-slate-400">${line.location === 'En Tienda' ? '🏪 En Tienda' : (line.location === 'En Almacén' || line.location === 'En Stock') ? '📦 En Stock' : line.location === 'Agotado' ? '⛔ Agotado' : '✈️ A Pedido'}</span>
+                                <span class="text-[10px] text-slate-400 whitespace-nowrap">${line.location === 'En Tienda' ? '🏪 En Tienda' : (line.location === 'En Almacén' || line.location === 'En Stock') ? '📦 En Stock' : line.location === 'Agotado' ? '⛔ Agotado' : '✈️ A Pedido'}</span>
                             </div>
                         </div>
-                        <div class="flex items-center gap-2 shrink-0">
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0 ml-auto">
                             <span class="font-mono font-extrabold text-plantGreen text-sm">S/ ${Number(line.price).toFixed(2)}</span>
                             <button onclick="openDirectWhatsApp('Hola AQUARIUM WORLD, quisiera consultar por: ${escapeHtml(prod.name)} - ${escapeHtml(line.name)} (S/ ${Number(line.price).toFixed(2)})')" 
                                 title="Consultar por WhatsApp"
@@ -2398,11 +2442,14 @@
 
             document.getElementById('modal-prod-lines').innerHTML = (prod.lines || []).map(l => `
                 <div class="flex items-center justify-between p-3 rounded-xl bg-abyss border border-abyssBorder text-xs">
-                    <div>
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        ${l.image ? `<img src="${escapeHtml(awCld(l.image, AW_THUMB))}" data-lb="${escapeHtml(awCld(l.image, AW_BIG))}" data-cap="${escapeHtml(prod.name + ' — ' + l.name)}" onclick="openLightbox(this.dataset.lb, this.dataset.cap)" alt="${escapeHtml(l.name)}" class="w-14 h-14 shrink-0 rounded-xl object-cover border border-abyssBorder cursor-zoom-in">` : ''}
+                        <div class="min-w-0">
                         <span class="font-bold text-white">${escapeHtml(l.name)}</span>
                         <span class="ml-2 px-1.5 py-0.5 rounded border text-[10px] ${getStatusBadgeClass(l.status)}">${escapeHtml(l.status)}</span>
+                        </div>
                     </div>
-                    <span class="font-mono font-extrabold text-plantGreen text-sm">S/ ${Number(l.price).toFixed(2)}</span>
+                    <span class="font-mono font-extrabold text-plantGreen text-sm shrink-0">S/ ${Number(l.price).toFixed(2)}</span>
                 </div>
             `).join('');
 
@@ -4001,6 +4048,7 @@
         }
 
         function openAdminPanel() {
+            setTimeout(() => setBannerType(document.getElementById('banner-type-input')?.value || 'promo'), 0);
             const modal = document.getElementById('admin-panel-modal');
             if (!modal) return;
             modal.classList.remove('hidden');
@@ -4101,6 +4149,7 @@
             if (editId) editId.value = '';
             const exc = document.getElementById('banner-exclusive-input');
             if (exc) exc.checked = false;
+            setBannerType('promo');
             const badge = document.getElementById('banner-badge-input');
             if (badge) badge.value = '🔥 LOTE NUEVO';
             const title = document.getElementById('banner-title-input');
@@ -4123,6 +4172,7 @@
             if (!b) return;
             document.getElementById('edit-banner-id').value = b.id;
             document.getElementById('banner-exclusive-input').checked = !!b.isExclusive;
+            setBannerType(bannerType(b));
             document.getElementById('banner-badge-input').value = b.badge || '';
             document.getElementById('banner-title-input').value = b.title || '';
             document.getElementById('banner-desc-input').value = b.desc || '';
@@ -4139,11 +4189,12 @@
 
         async function saveBannerFromForm() {
             const editId = (document.getElementById('edit-banner-id')?.value || '').trim();
-            const isExclusive = !!document.getElementById('banner-exclusive-input')?.checked;
+            const type = document.getElementById('banner-type-input')?.value === 'video' ? 'video' : 'promo';
+            const isExclusive = type !== 'video' && !!document.getElementById('banner-exclusive-input')?.checked;
             const badge = (document.getElementById('banner-badge-input')?.value || '').trim() || '🔥 NOVEDAD';
             const title = (document.getElementById('banner-title-input')?.value || '').trim();
             const desc = (document.getElementById('banner-desc-input')?.value || '').trim();
-            const videoUrl = (document.getElementById('banner-video-url-input')?.value || '').trim();
+            const videoUrl = type === 'video' ? (document.getElementById('banner-video-url-input')?.value || '').trim() : '';
 
             // Si pegaron una URL en el input y olvidaron pulsar "+ URL"
             const pendingUrl = (document.getElementById('banner-new-photo-input')?.value || '').trim();
@@ -4154,6 +4205,11 @@
 
             if (!title) {
                 showToast('⚠️ Escribe un título para la novedad.', 'error');
+                return;
+            }
+
+            if (type === 'video' && !videoUrl) {
+                showToast('⚠️ Sube un video o pega el enlace antes de publicar.', 'error');
                 return;
             }
 
@@ -4168,6 +4224,7 @@
                 title,
                 desc,
                 isExclusive,
+                type,
                 videoUrl,
                 photos: tempBannerPhotos.length ? [...tempBannerPhotos] : (existing.photos || [])
             };
@@ -4230,7 +4287,7 @@
                         <div class="flex flex-wrap items-center gap-1.5">
                             <span class="px-2 py-0.5 rounded-full bg-abyss border border-abyssBorder text-[10px] font-bold text-aquaBright">${escapeHtml(b.badge)}</span>
                             ${b.isExclusive ? `<span class="px-2 py-0.5 rounded-full bg-aquaElectric/20 text-[10px] font-bold text-aquaBright">✨ Destacado</span>` : ''}
-                            ${b.videoUrl ? `<span class="px-2 py-0.5 rounded-full bg-plantGreen/15 text-[10px] font-bold text-plantGreen">🎬 Video</span>` : ''}
+                            <span class="px-2 py-0.5 rounded-full bg-plantGreen/15 text-[10px] font-bold text-plantGreen">${bannerType(b) === 'video' ? '🎬 Video' : '🏷️ Promo'}</span>
                             ${photos.length > 1 ? `<span class="text-[10px] font-mono text-slate-400">📷 ${photos.length}</span>` : ''}
                         </div>
                         <div class="font-bold text-white text-sm leading-snug">${escapeHtml(b.title)}</div>
@@ -4428,7 +4485,34 @@
             );
         }
 
-        function addLineRow(line = { name: '', price: '', status: 'Disponible', location: 'En Tienda' }) {
+        // ---- Foto por variedad (Cloudinary, con miniaturas livianas) ----
+        function awCld(u, t) {
+            u = String(u || '');
+            if (!/res\.cloudinary\.com\/.+\/image\/upload\//.test(u) || /\/upload\/[^/]*(w_|c_|q_)/.test(u)) return u;
+            return u.replace('/upload/', '/upload/' + t + '/');
+        }
+        const AW_THUMB = 'w_120,h_120,c_fill,q_auto,f_auto';
+        const AW_BIG = 'w_1200,c_limit,q_auto,f_auto';
+        function setLineImage(row, url) {
+            row.querySelector('.line-image').value = url || '';
+            const img = row.querySelector('.line-img-preview');
+            img.src = url ? awCld(url, AW_THUMB) : '';
+            img.classList.toggle('hidden', !url);
+            row.querySelector('.line-img-empty').classList.toggle('hidden', !!url);
+        }
+        async function handleLineImageUpload(inputEl) {
+            const f = inputEl.files[0]; if (!f) return;
+            const row = inputEl.closest('.prod-line-row');
+            const u = await processAndUploadImage(f, 900, 900);
+            if (u) setLineImage(row, u);
+            inputEl.value = '';
+        }
+        function handleLineImagePaste(event) {
+            const row = event.target.closest('.prod-line-row');
+            __awPasteImage(event, async (f) => { const u = await processAndUploadImage(f, 900, 900); if (u) setLineImage(row, u); });
+        }
+
+        function addLineRow(line = { name: '', price: '', status: 'Disponible', location: 'En Tienda', image: '' }) {
             const box = document.getElementById('prod-lines-editor');
             if (!box) return;
             const statusOpts = ['Disponible', '¡Nuevo!', 'Oferta', 'Pocas unidades', 'A Pedido', 'Agotado'];
@@ -4453,6 +4537,20 @@
                 </select>
                 <button type="button" onclick="this.closest('.prod-line-row').remove()" title="Quitar variedad"
                     class="col-span-1 h-8 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 font-bold text-xs">✕</button>
+                <div class="col-span-12 flex items-center gap-2 pt-1 border-t border-abyssBorder/60">
+                    <div class="w-11 h-11 shrink-0 rounded-lg bg-abyssCard border border-abyssBorder overflow-hidden flex items-center justify-center">
+                        <img class="line-img-preview ${line.image ? '' : 'hidden'} w-full h-full object-cover" alt="" src="${line.image ? escapeHtml(awCld(line.image, AW_THUMB)) : ''}">
+                        <span class="line-img-empty ${line.image ? 'hidden' : ''} text-base opacity-50">🐟</span>
+                    </div>
+                    <input type="text" class="line-image flex-1 min-w-0 px-3 py-2 rounded-lg bg-abyssCard border border-abyssBorder text-[11px] text-slate-300"
+                        placeholder="Foto de esta variedad: pega URL o Ctrl+V" value="${escapeHtml(line.image || '')}"
+                        onchange="setLineImage(this.closest('.prod-line-row'), this.value.trim())" onpaste="handleLineImagePaste(event)">
+                    <label class="shrink-0 px-3 py-2 rounded-lg bg-aquaElectric/15 hover:bg-aquaElectric text-aquaBright hover:text-abyss border border-aquaElectric/35 text-[11px] font-bold cursor-pointer transition-colors">
+                        📷 Foto<input type="file" accept="image/*" class="hidden" onchange="handleLineImageUpload(this)">
+                    </label>
+                    <button type="button" onclick="setLineImage(this.closest('.prod-line-row'), '')" title="Quitar foto"
+                        class="shrink-0 px-2 py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/25 text-rose-300 text-[11px] font-bold">Quitar</button>
+                </div>
             `;
             box.appendChild(row);
         }
@@ -4557,7 +4655,8 @@
                         name: lName,
                         price: isNaN(lPrice) || lPrice < 0 ? 0 : lPrice,
                         status: lStatus,
-                        location: lLoc
+                        location: lLoc,
+                        image: (row.querySelector('.line-image')?.value || '').trim()
                     });
                 }
             });
@@ -6044,13 +6143,15 @@
         const grid = document.getElementById('banners-grid');
         if (!grid || typeof appData === 'undefined' || !Array.isArray(appData.banners)) return;
 
-        const articles = Array.from(grid.querySelectorAll(':scope > article'));
-        articles.forEach((article, idx) => {
+        const promosBox = document.getElementById('nov-promos');
+        if (promosBox) promosBox.classList.toggle('aw-candy', cfg.theme === 'navidad');
+        const articles = Array.from(grid.querySelectorAll('article[data-bid]'));
+        articles.forEach((article) => {
             const existingWrap = article.querySelector('.aw-gift-wrap');
             if (existingWrap) existingWrap.remove();
             article.classList.remove('aw-gift-host');
 
-            const banner = appData.banners[idx];
+            const banner = appData.banners.find(x => x.id === article.dataset.bid);
             if (!banner || !shouldWrapBanner(banner) || openedGifts.has(banner.id)) return;
 
             article.classList.add('aw-gift-host');
