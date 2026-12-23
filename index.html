@@ -1754,7 +1754,15 @@
         const db = getFirestore(app);
         const clean = (x) => JSON.parse(JSON.stringify(x));
         const need = () => { if (!auth.currentUser) throw new Error('no-auth'); };
-        const put = (k, v) => setDoc(doc(db, 'aw', k), clean(v));
+        const last = {};
+        const stable = (x) => JSON.stringify(x, (key, v) => (v && typeof v === 'object' && !Array.isArray(v)) ? Object.fromEntries(Object.keys(v).sort().map((n) => [n, v[n]])) : v);
+        const put = async (k, v) => {
+            const data = clean(v);
+            const sig = stable(data);
+            if (last[k] === sig) return;
+            await setDoc(doc(db, 'aw', k), data);
+            last[k] = sig;
+        };
 
         window.__awCloud = {
             async saveData(d) {
@@ -1776,6 +1784,7 @@
         ['settings', 'groups', 'families', 'banners', 'products', 'readyTanks', 'festive'].forEach((k) => {
             onSnapshot(doc(db, 'aw', k), (snap) => {
                 if (snap.metadata.hasPendingWrites || !snap.exists()) return;
+                last[k] = stable(snap.data());
                 if (window.__awOnRemote) window.__awOnRemote(k, snap.data());
             }, (err) => console.error('Firestore', k, err.code));
         });
@@ -2214,7 +2223,7 @@
                 const photos = (b.photos && b.photos.length) ? b.photos : [FB];
                 const url = (b.videoUrl || '').trim();
                 const media = (url && isDirectVideoFile(url))
-                    ? `<video src="${escapeHtml(awVid(url))}" data-orig="${escapeHtml(url)}" onerror="if(this.getAttribute('src')!==this.dataset.orig)this.src=this.dataset.orig" poster="${escapeHtml(awCld(photos[0], AW_CARD))}" controls playsinline preload="${i === 0 && photos[0] === FB ? 'metadata' : 'none'}" class="block w-full h-auto min-h-[220px] max-h-[75vh] object-contain bg-black"></video>`
+                    ? `<video src="${escapeHtml(awVid(url))}" onerror="awVideoRetry(this)" poster="${escapeHtml(awPoster(url, photos[0] === FB ? '' : photos[0]) || FB)}" controls playsinline preload="none" class="block w-full h-auto min-h-[220px] max-h-[75vh] object-contain bg-black"></video>`
                     : `<a ${url ? `href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer"` : ''} class="relative block aspect-video bg-black overflow-hidden">
                            <img src="${escapeHtml(awCld(photos[0], AW_CARD))}" loading="lazy" decoding="async" onerror="this.src='${FB}'" alt="${escapeHtml(b.title)}" class="w-full h-full object-contain">
                            ${url ? '<span class="absolute inset-0 flex items-center justify-center"><span class="px-4 py-2 rounded-xl bg-abyss/90 border border-aquaBright text-aquaBright text-xs font-extrabold">▶ Ver Video en TikTok</span></span>' : ''}
@@ -2377,7 +2386,7 @@
                 const linesHtml = lines.map(line => `
                     <div class="flex items-center justify-between gap-2 ${line.image ? 'flex-wrap' : ''} py-2 px-3 rounded-xl bg-abyss border border-abyssBorder text-xs">
                         <div class="flex items-center gap-2.5 min-w-0 flex-1 ${line.image ? 'min-w-[170px]' : ''}">
-                        ${line.image ? `<img src="${escapeHtml(awCld(line.image, AW_THUMB))}" data-lb="${escapeHtml(awCld(line.image, AW_BIG))}" data-cap="${escapeHtml(prod.name + ' — ' + line.name)}" onclick="openLightbox(this.dataset.lb, this.dataset.cap)" loading="lazy" alt="${escapeHtml(line.name)}" class="w-10 h-10 shrink-0 rounded-lg object-cover border border-abyssBorder cursor-zoom-in">` : ''}
+                        ${line.image ? `<img decoding="async" onerror="this.style.visibility='hidden'" src="${escapeHtml(awCld(line.image, AW_THUMB))}" data-lb="${escapeHtml(awCld(line.image, AW_BIG))}" data-cap="${escapeHtml(prod.name + ' — ' + line.name)}" onclick="openLightbox(this.dataset.lb, this.dataset.cap)" loading="lazy" alt="${escapeHtml(line.name)}" class="w-10 h-10 shrink-0 rounded-lg object-cover border border-abyssBorder cursor-zoom-in">` : ''}
                         <div class="min-w-0 flex-1">
                             <div class="font-bold text-slate-100 truncate">${escapeHtml(line.name)}</div>
                             <div class="flex items-center gap-1.5 mt-1">
@@ -2388,7 +2397,7 @@
                         </div>
                         <div class="flex items-center gap-2 shrink-0 ml-auto">
                             <span class="font-mono font-extrabold text-plantGreen text-sm">S/ ${Number(line.price).toFixed(2)}</span>
-                            <button onclick="openDirectWhatsApp('Hola AQUARIUM WORLD, quisiera consultar por: ${escapeHtml(prod.name)} - ${escapeHtml(line.name)} (S/ ${Number(line.price).toFixed(2)})')" 
+                            <button onclick="openDirectWhatsApp('Hola AQUARIUM WORLD, quisiera consultar por: ${escJs(prod.name)} - ${escJs(line.name)} (S/ ${Number(line.price).toFixed(2)})')" 
                                 title="Consultar por WhatsApp"
                                 class="p-1.5 rounded-lg bg-aquaElectric/15 hover:bg-aquaElectric text-aquaBright hover:text-abyss border border-aquaElectric/35 transition-colors">
                                 💬
@@ -2429,9 +2438,9 @@
                             <div class="pt-1">
                                 <button onclick="toggleLinesAccordion('${prod.id}')" class="w-full flex items-center justify-between px-3.5 py-2 rounded-xl bg-abyss hover:bg-abyssElevated border border-abyssBorder text-xs font-bold text-aquaBright transition-colors">
                                     <span>📋 Ver ${lines.length} ${lines.length === 1 ? 'variedad y precio' : 'variedades / tamaños'}</span>
-                                    <span id="acc-icon-${prod.id}">▼</span>
+                                    <span id="acc-icon-${prod.id}">▶</span>
                                 </button>
-                                <div id="acc-body-${prod.id}" class="mt-2 space-y-2">
+                                <div id="acc-body-${prod.id}" class="hidden mt-2 space-y-2">
                                     ${linesHtml}
                                 </div>
                             </div>
@@ -2439,6 +2448,7 @@
                     </div>
                 </div>`;
             }).join('');
+            if (window.__awCartButtons) window.__awCartButtons();
         }
 
         function toggleLinesAccordion(id) {
@@ -3684,7 +3694,13 @@
                 return { main: '#161f30', dark: '#0c121e', light: '#24324d', metal: '#94a3b8' };
             }
 
+            let visible = true;
+            if ('IntersectionObserver' in window) {
+                new IntersectionObserver((e) => { visible = e[e.length - 1].isIntersecting; }).observe(canvas);
+            }
+
             function renderLoop() {
+                if (!visible || !canvas.clientWidth) { requestAnimationFrame(renderLoop); return; }
                 const W_px = canvas.clientWidth || 600;
                 const H_px = canvas.clientHeight || 300;
                 ctx.clearRect(0, 0, W_px, H_px);
@@ -4421,7 +4437,7 @@
                 const thumb = photos[0] || 'https://placehold.co/240x160/0a101d/38bdf8?text=AW';
                 return `
                 <div class="bg-abyssCard border ${b.isExclusive ? 'border-aquaElectric/60' : 'border-abyssBorder'} rounded-2xl p-4 flex gap-3 items-start">
-                    <img src="${escapeHtml(awCld(thumb, AW_CARD))}" loading="lazy" onerror="this.src='https://placehold.co/240x160/0a101d/38bdf8?text=AW'" alt="" class="w-24 h-20 object-cover rounded-xl border border-abyssBorder shrink-0">
+                    <img src="${escapeHtml(awCld(thumb, AW_THUMB))}" loading="lazy" onerror="this.src='https://placehold.co/240x160/0a101d/38bdf8?text=AW'" alt="" class="w-24 h-20 object-cover rounded-xl border border-abyssBorder shrink-0">
                     <div class="min-w-0 flex-1 space-y-1.5">
                         <div class="flex flex-wrap items-center gap-1.5">
                             <span class="px-2 py-0.5 rounded-full bg-abyss border border-abyssBorder text-[10px] font-bold text-aquaBright">${escapeHtml(b.badge)}</span>
@@ -4633,6 +4649,22 @@
         const AW_THUMB = 'w_120,h_120,c_fill,q_auto,f_auto';
         const AW_BIG = 'w_1200,c_limit,q_auto,f_auto';
         const AW_CARD = 'w_600,c_limit,q_auto,f_auto';
+
+        // Portada automática: un cuadro del propio video si no se subió foto
+        function awPoster(videoUrl, photo) {
+            if (photo) return awCld(photo, AW_CARD);
+            const u = String(videoUrl || '');
+            if (!/res\.cloudinary\.com\/.+\/video\/upload\//.test(u)) return '';
+            return u.replace('/upload/', '/upload/so_0,w_600,c_limit,q_auto/').replace(/\.(mov|webm|ogg|mp4)(\?.*)?$/i, '.jpg');
+        }
+
+        // Si Cloudinary aún está comprimiendo el video, reintenta (nunca descarga el original pesado)
+        function awVideoRetry(v) {
+            const n = Number(v.dataset.tries || 0);
+            if (n >= 3) return;
+            v.dataset.tries = n + 1;
+            setTimeout(() => v.load(), 6000 * (n + 1));
+        }
 
         // Videos de Cloudinary: se entregan en MP4, máximo 720 px y comprimidos
         function awVid(u) {
@@ -5379,8 +5411,8 @@
                 event.target.value = ''; return;
             }
             const mb = (file.size / 1048576).toFixed(1);
-            if (file.size > 40 * 1048576) {
-                st.innerHTML = `<span class="text-rose-400 font-bold">⚠️ El video pesa ${mb} MB (máximo 40 MB). Recórtalo o envíalo por WhatsApp para comprimirlo.</span>`;
+            if (file.size > 25 * 1048576) {
+                st.innerHTML = `<span class="text-rose-400 font-bold">⚠️ El video pesa ${mb} MB (máximo 25 MB). Recórtalo o envíalo por WhatsApp para comprimirlo.</span>`;
                 event.target.value = ''; return;
             }
             const msg = (p) => `<span class="text-aquaBright font-bold">⏳ Subiendo video… ${p}% (${mb} MB). No cierres esta ventana.</span>`;
@@ -5388,6 +5420,7 @@
             try {
                 const url = await cloudinaryUpload(file, 'video', (p) => { st.innerHTML = msg(p); });
                 document.getElementById('banner-video-url-input').value = url;
+                fetch(awVid(url), { mode: 'no-cors' }).catch(() => {}); // prepara la versión comprimida
                 st.innerHTML = `<span class="text-plantGreen font-bold">✓ Video subido (${escapeHtml(file.name)} — ${mb} MB)</span>`;
                 showToast('🎬 Video subido. Pulsa Publicar.', 'success');
             } catch (err) {
@@ -5750,11 +5783,10 @@
             });
         }
 
-        const observer = new MutationObserver(() => injectCartButtons());
+        window.__awCartButtons = injectCartButtons;
         window.addEventListener('DOMContentLoaded', () => {
             updateCartUI();
             injectCartButtons();
-            observer.observe(document.body, { childList: true, subtree: true });
         });
     })();
     </script>
