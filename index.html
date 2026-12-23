@@ -2038,6 +2038,9 @@
             }
             try {
                 await window.__awCloud.saveData(appData);
+                if (new Blob([JSON.stringify(appData.products)]).size > 800000) {
+                    setTimeout(() => showToast('⚠️ El catálogo está casi lleno (límite de la base de datos). Avisa a tu desarrollador.', 'error'), 2500);
+                }
                 return true;
             } catch (err) {
                 console.error('Error al guardar en Firestore:', err);
@@ -2115,14 +2118,14 @@
             if (grpSub) grpSub.textContent = /^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9_-]{8,}/.test(String(s.waGroup || '').trim()) ? 'Únete a la comunidad' : 'Próximamente';
 
             const logoHtml = s.logoDataUrl
-                ? `<img src="${s.logoDataUrl}" alt="${escapeHtml(s.brandName)}" class="w-full h-full object-cover">`
+                ? `<img src="${awCld(s.logoDataUrl, 'w_200,c_limit,q_auto,f_auto')}" alt="${escapeHtml(s.brandName)}" class="w-full h-full object-cover">`
                 : `<span class="font-brand font-black text-base text-white">AW</span>`;
             document.getElementById('header-logo-box').innerHTML = logoHtml;
             document.getElementById('hero-card-logo').innerHTML = logoHtml;
 
             document.getElementById('hero-main-title').textContent = s.heroTitle;
             document.getElementById('hero-main-subtitle').textContent = s.heroSubtitle;
-            document.getElementById('hero-bg-image').src = s.heroBgUrl || CLEAN_HERO_FALLBACK;
+            document.getElementById('hero-bg-image').src = awCld(s.heroBgUrl, 'w_1600,c_limit,q_auto,f_auto') || CLEAN_HERO_FALLBACK;
 
             document.getElementById('hero-card-address').textContent = s.storeAddress;
             document.getElementById('store-location-text').textContent = `${s.storeAddress} — Encuéntranos directo en Google Maps y escríbenos antes de venir para separarte tus peces.`;
@@ -2146,7 +2149,7 @@
             const thumbs = photos.map((pUrl, i) => `
                 <button type="button" onclick="event.stopPropagation(); openLightbox('${escJs(pUrl)}', '${escJs(title + ' — Foto ' + (i + 1) + '/' + photos.length)}')"
                     class="relative w-14 h-11 rounded-lg overflow-hidden border border-abyssBorder hover:border-aquaBright shrink-0 transition-all">
-                    <img src="${escapeHtml(pUrl)}" onerror="this.src='https://placehold.co/120x90/0a101d/38bdf8?text=AW'" alt="Foto ${i + 1}" class="w-full h-full object-cover">
+                    <img src="${escapeHtml(awCld(pUrl, AW_THUMB))}" loading="lazy" decoding="async" onerror="this.src='https://placehold.co/120x90/0a101d/38bdf8?text=AW'" alt="Foto ${i + 1}" class="w-full h-full object-cover">
                     <span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-black/75 text-[9px] font-mono text-white leading-tight">${i + 1}</span>
                 </button>
             `).join('');
@@ -2211,9 +2214,9 @@
                 const photos = (b.photos && b.photos.length) ? b.photos : [FB];
                 const url = (b.videoUrl || '').trim();
                 const media = (url && isDirectVideoFile(url))
-                    ? `<video src="${escapeHtml(url)}" poster="${escapeHtml(photos[0])}" controls playsinline preload="${i === 0 ? 'metadata' : 'none'}" class="block w-full h-auto min-h-[220px] max-h-[75vh] object-contain bg-black"></video>`
+                    ? `<video src="${escapeHtml(awVid(url))}" data-orig="${escapeHtml(url)}" onerror="if(this.getAttribute('src')!==this.dataset.orig)this.src=this.dataset.orig" poster="${escapeHtml(awCld(photos[0], AW_CARD))}" controls playsinline preload="${i === 0 && photos[0] === FB ? 'metadata' : 'none'}" class="block w-full h-auto min-h-[220px] max-h-[75vh] object-contain bg-black"></video>`
                     : `<a ${url ? `href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer"` : ''} class="relative block aspect-video bg-black overflow-hidden">
-                           <img src="${escapeHtml(photos[0])}" onerror="this.src='${FB}'" alt="${escapeHtml(b.title)}" class="w-full h-full object-contain">
+                           <img src="${escapeHtml(awCld(photos[0], AW_CARD))}" loading="lazy" decoding="async" onerror="this.src='${FB}'" alt="${escapeHtml(b.title)}" class="w-full h-full object-contain">
                            ${url ? '<span class="absolute inset-0 flex items-center justify-center"><span class="px-4 py-2 rounded-xl bg-abyss/90 border border-aquaBright text-aquaBright text-xs font-extrabold">▶ Ver Video en TikTok</span></span>' : ''}
                        </a>`;
                 return `<div class="aw-vid-slide ${i === window.__awVidIdx ? '' : 'hidden'}">
@@ -2249,7 +2252,7 @@
                 const url = (b.videoUrl || '').trim();
                 const cnt = photos.length > 1 ? `<span class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-abyss/90 border border-aquaElectric/40 text-slate-100 text-[10px] font-mono font-bold pointer-events-none">📷 ${photos.length}</span>` : '';
                 const inner = `<div class="relative h-44 bg-abyss cursor-zoom-in group overflow-hidden" onclick="openLightbox('${escJs(photos[0])}', '${escJs(b.title)}')">
-                        <img src="${escapeHtml(photos[0])}" onerror="this.src='${FB}'" alt="${escapeHtml(b.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                        <img src="${escapeHtml(awCld(photos[0], AW_CARD))}" loading="lazy" decoding="async" onerror="this.src='${FB}'" alt="${escapeHtml(b.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                         <span class="absolute top-3 left-3 px-3 py-1 rounded-full ${b.isExclusive ? 'bg-aquaElectric text-abyss' : 'bg-abyss/90 border border-aquaElectric/40 text-aquaBright'} text-[11px] font-bold pointer-events-none">${escapeHtml(b.badge)}</span>
                         ${cnt}
                     </div>
@@ -2398,7 +2401,7 @@
                 <div class="bg-abyssCard border ${isRarityGroup ? 'border-aquaElectric/55' : 'border-abyssBorder'} hover:border-aquaBright rounded-3xl overflow-hidden flex flex-col justify-between transition-all shadow-lg">
                     <div>
                         <div class="relative h-48 bg-abyss cursor-pointer group overflow-hidden" onclick="openProductModal('${prod.id}')">
-                            <img src="${prod.image}" onerror="this.src='https://placehold.co/800x450/0a101d/38bdf8?text=AQUARIUM+WORLD'" alt="${escapeHtml(prod.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                            <img src="${escapeHtml(awCld(prod.image, AW_CARD))}" loading="lazy" decoding="async" onerror="this.src='https://placehold.co/800x450/0a101d/38bdf8?text=AQUARIUM+WORLD'" alt="${escapeHtml(prod.name)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
                             <div class="absolute top-3 left-3 flex flex-wrap gap-1.5">
                                 <span class="px-2.5 py-0.5 rounded-full bg-abyss/90 border border-aquaElectric/40 text-aquaBright text-[10px] font-bold">
                                     ${escapeHtml(prod.env || 'Agua Dulce')}
@@ -2453,7 +2456,7 @@
             const prod = appData.products.find(p => p.id === prodId);
             if (!prod) return;
 
-            document.getElementById('modal-prod-img').src = prod.image;
+            document.getElementById('modal-prod-img').src = awCld(prod.image, AW_BIG);
             document.getElementById('modal-prod-cat').textContent = `${prod.env || 'Acuario'} • ${prod.category}`;
             document.getElementById('modal-prod-title').textContent = prod.name;
             document.getElementById('modal-prod-sci').textContent = prod.sciName || '';
@@ -2469,7 +2472,7 @@
             document.getElementById('modal-prod-lines').innerHTML = (prod.lines || []).map(l => `
                 <div class="flex items-center justify-between p-3 rounded-xl bg-abyss border border-abyssBorder text-xs">
                     <div class="flex items-center gap-2.5 min-w-0">
-                        ${l.image ? `<img src="${escapeHtml(awCld(l.image, AW_THUMB))}" data-lb="${escapeHtml(awCld(l.image, AW_BIG))}" data-cap="${escapeHtml(prod.name + ' — ' + l.name)}" onclick="openLightbox(this.dataset.lb, this.dataset.cap)" alt="${escapeHtml(l.name)}" class="w-14 h-14 shrink-0 rounded-xl object-cover border border-abyssBorder cursor-zoom-in">` : ''}
+                        ${l.image ? `<img loading="lazy" decoding="async" src="${escapeHtml(awCld(l.image, AW_THUMB))}" data-lb="${escapeHtml(awCld(l.image, AW_BIG))}" data-cap="${escapeHtml(prod.name + ' — ' + l.name)}" onclick="openLightbox(this.dataset.lb, this.dataset.cap)" alt="${escapeHtml(l.name)}" class="w-14 h-14 shrink-0 rounded-xl object-cover border border-abyssBorder cursor-zoom-in">` : ''}
                         <div class="min-w-0">
                         <span class="font-bold text-white">${escapeHtml(l.name)}</span>
                         <span class="ml-2 px-1.5 py-0.5 rounded border text-[10px] ${getStatusBadgeClass(l.status)}">${escapeHtml(l.status)}</span>
@@ -2495,7 +2498,7 @@
         }
 
         function openLightbox(src, caption) {
-            document.getElementById('lightbox-img').src = src;
+            document.getElementById('lightbox-img').src = awCld(src, AW_BIG);
             document.getElementById('lightbox-caption').textContent = caption || '';
             const lb = document.getElementById('lightbox-modal');
             lb.classList.remove('hidden');
@@ -4247,7 +4250,7 @@
             }
             box.innerHTML = tempBannerPhotos.map((url, idx) => `
                 <div class="relative w-20 h-16 rounded-xl overflow-hidden border border-abyssBorder bg-abyss group">
-                    <img src="${escapeHtml(url)}" alt="Foto ${idx + 1}" class="w-full h-full object-cover">
+                    <img src="${escapeHtml(awCld(url, AW_THUMB))}" loading="lazy" alt="Foto ${idx + 1}" class="w-full h-full object-cover">
                     ${idx === 0 ? `<span class="absolute bottom-0 left-0 right-0 bg-aquaElectric/90 text-abyss text-[9px] font-black text-center">Portada</span>` : `<span class="absolute bottom-0.5 left-1 px-1 rounded bg-black/70 text-[9px] font-mono text-white">${idx + 1}</span>`}
                     <button type="button" onclick="removeBannerPhoto(${idx})" title="Quitar foto"
                         class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-rose-600/90 hover:bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center">✕</button>
@@ -4418,7 +4421,7 @@
                 const thumb = photos[0] || 'https://placehold.co/240x160/0a101d/38bdf8?text=AW';
                 return `
                 <div class="bg-abyssCard border ${b.isExclusive ? 'border-aquaElectric/60' : 'border-abyssBorder'} rounded-2xl p-4 flex gap-3 items-start">
-                    <img src="${escapeHtml(thumb)}" onerror="this.src='https://placehold.co/240x160/0a101d/38bdf8?text=AW'" alt="" class="w-24 h-20 object-cover rounded-xl border border-abyssBorder shrink-0">
+                    <img src="${escapeHtml(awCld(thumb, AW_CARD))}" loading="lazy" onerror="this.src='https://placehold.co/240x160/0a101d/38bdf8?text=AW'" alt="" class="w-24 h-20 object-cover rounded-xl border border-abyssBorder shrink-0">
                     <div class="min-w-0 flex-1 space-y-1.5">
                         <div class="flex flex-wrap items-center gap-1.5">
                             <span class="px-2 py-0.5 rounded-full bg-abyss border border-abyssBorder text-[10px] font-bold text-aquaBright">${escapeHtml(b.badge)}</span>
@@ -4629,6 +4632,14 @@
         }
         const AW_THUMB = 'w_120,h_120,c_fill,q_auto,f_auto';
         const AW_BIG = 'w_1200,c_limit,q_auto,f_auto';
+        const AW_CARD = 'w_600,c_limit,q_auto,f_auto';
+
+        // Videos de Cloudinary: se entregan en MP4, máximo 720 px y comprimidos
+        function awVid(u) {
+            u = String(u || '');
+            if (!/res\.cloudinary\.com\/.+\/video\/upload\//.test(u) || /\/upload\/[^/]*(w_|c_|q_|vc_)/.test(u)) return u;
+            return u.replace('/upload/', '/upload/c_limit,w_720,q_auto,vc_h264/').replace(/\.(mov|webm|ogg|mp4)(\?.*)?$/i, '.mp4$2');
+        }
         function setLineImage(row, url) {
             row.querySelector('.line-image').value = url || '';
             const img = row.querySelector('.line-img-preview');
@@ -4907,7 +4918,7 @@
                     : '';
                 return `
                 <div class="bg-abyssCard border border-abyssBorder rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center gap-4">
-                    <img src="${escapeHtml(p.image || 'https://placehold.co/160x120/0a101d/38bdf8?text=AW')}" onerror="this.src='https://placehold.co/160x120/0a101d/38bdf8?text=AW'" alt="" class="w-20 h-16 object-cover rounded-xl border border-abyssBorder shrink-0">
+                    <img loading="lazy" src="${escapeHtml(awCld(p.image, AW_THUMB) || 'https://placehold.co/160x120/0a101d/38bdf8?text=AW')}" onerror="this.src='https://placehold.co/160x120/0a101d/38bdf8?text=AW'" alt="" class="w-20 h-16 object-cover rounded-xl border border-abyssBorder shrink-0">
                     <div class="min-w-0 flex-1 space-y-1">
                         <div class="font-bold text-white text-sm leading-snug">${escapeHtml(p.name)}</div>
                         <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-400">
@@ -5368,6 +5379,10 @@
                 event.target.value = ''; return;
             }
             const mb = (file.size / 1048576).toFixed(1);
+            if (file.size > 40 * 1048576) {
+                st.innerHTML = `<span class="text-rose-400 font-bold">⚠️ El video pesa ${mb} MB (máximo 40 MB). Recórtalo o envíalo por WhatsApp para comprimirlo.</span>`;
+                event.target.value = ''; return;
+            }
             const msg = (p) => `<span class="text-aquaBright font-bold">⏳ Subiendo video… ${p}% (${mb} MB). No cierres esta ventana.</span>`;
             st.innerHTML = msg(0);
             try {
@@ -6165,8 +6180,9 @@
             this.src = fallbackSrc;
         };
         img.dataset.awTriedFallback = (targetSrc === fallbackSrc) ? '1' : '0';
-        if (img.getAttribute('src') !== targetSrc) {
-            img.src = targetSrc;
+        const finalSrc = awCld(targetSrc, 'w_1600,c_limit,q_auto,f_auto');
+        if (img.getAttribute('src') !== finalSrc) {
+            img.src = finalSrc;
         }
     }
 
